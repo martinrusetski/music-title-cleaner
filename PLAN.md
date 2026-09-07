@@ -2,7 +2,7 @@
 
 Status: V1 read-only preview implementation added on 2026-09-07. No Music library edits have been performed. Product and UX decisions confirmed on 2026-09-06. Scope: song titles and album names.
 
-The implemented V1 includes the reusable read-only AppleScript probe, pure cleanup and collision engine, private snapshot storage, a packaged Electron preview, virtualized review table, settings, selection, search/filtering, expanded reasons, and UTF-8 CSV export. Apply, History, recovery, undo, custom rules, and shared-qualifier transfers remain later stages. The adapter has been compiled against the installed Music dictionary, but no live library scan or setter experiment has been performed.
+The implemented V1 includes the reusable read-only AppleScript probe, pure cleanup and collision engine, private snapshot storage, a packaged Electron preview, virtualized review table, settings, selection, search/filtering, expanded reasons, and UTF-8 CSV export. Apply, History, recovery, undo, custom rules, and shared-qualifier transfers remain later stages. The adapter has been compiled against the installed Music dictionary, and bounded live read-only scanning has been verified on this Mac. No setter experiment or Music library edit has been performed.
 
 ## Product
 
@@ -20,9 +20,9 @@ See [Apple documentation research](docs/apple-music-research.md) for sources and
 
 The installed Music 1.7 scripting dictionary at `/System/Applications/Music.app/Contents/Resources/com.apple.Music.sdef` exposes writable `name` and `album`, a read-only persistent ID, cloud status and release date. Its cloud status enumeration explicitly includes `prerelease`, as well as `subscription`, `matched`, `uploaded`, `purchased`, `unknown`, `ineligible`, `removed`, `error`, `duplicate`, `no longer available` and `not uploaded`. The dictionary is evidence of an interface, not evidence that setters work reliably for every track class. It provides no atomic batch transaction or per-edit cloud acknowledgement.
 
-No live scan or setter experiment has been performed. No Apple event was sent during the current-machine inspection. The inspection confirmed an Apple Silicon host running macOS 27.0 build 26A5421a and Music 1.7. Music's installed dictionary exposes the fields needed for a feasibility probe, but it does not expose a simple track-level `downloaded` property. Schema availability does not prove that enumeration or setters work reliably.
+The live read-only scan exposed two adapter constraints that are now covered by regression checks: AppleScript formats real numbers with the user's locale, and generic mixed-class track ranges can omit shared-library records. The adapter therefore uses a versioned framed stream with explicit field types and enumerates concrete file, URL, and shared-track collections while validating their counts. A packaged scan advanced beyond the previously failing range in a 98,856-track library. Full-scan completion and setter behavior remain unverified. No Music library edit has been performed. The inspection confirmed an Apple Silicon host running macOS 27.0 build 26A5421a and Music 1.7. Music's installed dictionary exposes the fields needed for a feasibility probe, but it does not expose a simple track-level `downloaded` property. Schema availability does not prove that setters work reliably.
 
-The repository has no commits. Before implementation, ignore `.DS_Store` and private local scan data, then preserve the planning documents in a documentation-only baseline commit.
+The planning documents were preserved in a documentation-only baseline commit before implementation. `.DS_Store` and private local scan data remain ignored.
 
 ## Cleanup policy
 

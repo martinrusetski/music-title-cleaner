@@ -1,6 +1,10 @@
 export interface MusicCapability {
   libraryId: string;
   count: number;
+  collections: Array<{
+    kind: "file" | "url" | "shared";
+    count: number;
+  }>;
 }
 
 export interface MusicTrackRecord {
