@@ -11,7 +11,16 @@ import type {
 
 export const DEFAULT_NORMALIZER_SETTINGS: NormalizerSettings = {
   fields: { title: true, album: true },
-  automaticRules: new Set(["deluxe", "super_deluxe", "expanded"]),
+  automaticRules: new Set([
+    "deluxe",
+    "super_deluxe",
+    "expanded",
+    "remaster",
+    "anniversary",
+    "reissue",
+    "collectors_edition",
+    "bonus_track",
+  ]),
 };
 
 function fieldProposal(
@@ -45,7 +54,7 @@ function fieldProposal(
           : "unchanged",
     actionType:
       normalization.disposition === "automatic"
-        ? "remove_edition"
+        ? "remove_qualifier"
         : normalization.disposition === "review"
           ? "review_qualifier"
           : "none",

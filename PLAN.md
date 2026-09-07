@@ -34,16 +34,16 @@ Repeatedly remove trailing blocks only when every removed block is fully underst
 | --- | --- | --- |
 | Album (Deluxe Edition) | Album | Suggest if no edition collision |
 | Album [Expanded Edition] | Album | Suggest if no edition collision |
-| Song (2011 Remaster) | Song, shown as a blocked hypothetical result | Review needed in V1 |
-| Song - Remastered 2020 | Song, shown as a blocked hypothetical result | Review needed in V1 |
-| Song (Demo) (2011 Remaster) | Song (Demo), shown as a blocked hypothetical result | Preserve Demo; review remaster removal |
+| Song (2011 Remaster) | Song | Suggest if no title collision |
+| Song - Remastered 2020 | Song | Suggest if no title collision |
+| Song (Demo) (2011 Remaster) | Song (Demo) | Preserve Demo; suggest remaster removal |
 | Song (Live at Wembley, 1986) | Unchanged | Preserve full performance information |
 | Song (Live / 2011 Remaster) | Unchanged initially | Mixed qualifier needs review |
 | Live / Deluxe / Remastered | Unchanged | Bare words may be actual titles |
 | Song (2023 Mix) | Unchanged | Mix can identify a different recording |
-| Album (25th Anniversary Edition) | Unchanged initially | Optional rule after reviewing actual examples |
+| Album (25th Anniversary Edition) | Album | Suggest if no edition collision |
 
-Initial automatic vocabulary: Deluxe, Super Deluxe and Expanded, including complete Edition and Version forms such as `(Deluxe Edition)` and `[Expanded Version]`. Do not remove generic `(Edition)` or `(Version)` qualifiers by themselves. Remaster, Remastered, mastering-year forms, Reissue, Anniversary, Collector's Edition, Bonus Track and similar terms start as review-only. The final grammar must come from a read-only inventory of this library, with tests for every accepted variation. Expand automatic rules only after reviewing their consequences.
+Automatic vocabulary: Deluxe, Super Deluxe, Expanded, Remaster, Remastered, mastering-year forms, Anniversary, Reissue, Collector's Edition and Bonus Track, including the exact complete forms covered by the tested grammar. Do not remove generic `(Edition)` or `(Version)` qualifiers by themselves. A recognized label becomes automatic only when it occupies a complete terminal block. Mixed, nested, malformed, or unknown qualifiers stay unchanged and need review when they contain a supported cleanup label.
 
 Always preserve the recording information carried by Live, Demo, Acoustic, Unplugged, Instrumental, A Cappella, Karaoke, Remix, Mix, Radio Edit, Single Version, Extended Version, Mono, Stereo, explicit/clean distinctions, rerecordings, alternate versions/takes, sessions, venues, dates attached to performances, featured artists, parts and movements. Unknown qualifiers remain untouched. Nested or ambiguous syntax goes to review. A later version may move a shared recording qualifier from song titles into the album name under the linked-operation policy below. V1 does not execute that transformation.
 
@@ -145,8 +145,8 @@ Nothing is checked after a scan. Highlighted table rows and checked export rows 
 Settings uses three sections:
 
 - Fields: Song names and Album names, both enabled by default.
-- Remove automatically: Deluxe, Super Deluxe, Expanded and their supported Edition/Version forms.
-- Flag for review: Remastered, Anniversary, Reissue, Collector's Edition, Bonus Track and ambiguous combinations.
+- Remove automatically: Deluxe, Super Deluxe, Expanded, Remaster, Anniversary, Reissue, Collector's Edition, Bonus Track and their supported exact terminal forms.
+- Still flagged for review: mixed, nested or malformed labels and concrete album, title, grouping or custom-sort conflicts.
 
 Each setting includes a before/after example. Changes take effect only after `Update Preview`, which explains that it will clear the current selection. Do not show a shared-qualifier setting until that feature is supported. V1 has no custom-rule editor, though the roadmap includes a guided simplified pattern editor.
 
@@ -168,7 +168,7 @@ No background automatic cleanup, AI classification, arbitrary metadata editor or
 
 1. Repository baseline: ignore `.DS_Store` and all private scan artifacts, then commit the current planning documents before adding implementation files.
 2. Read-only feasibility probe: inspect representative real tracks from every source, cloud-status and local-file-evidence class, plus prerelease examples and album groupings. Confirm permission behavior, active-library identification, unique-track enumeration, duplicate playlist-reference handling, complete and interrupted scans, exact cloud statuses, track class/location behavior and scan performance. Record the macOS and Music versions. Deliver a private qualifier inventory and redacted fixtures before building the packaged preview.
-3. Pure cleanup engine: test the narrow automatic edition vocabulary, review-only remaster detection, meaningful version preservation, matching words inside real titles, punctuation, nesting, repeated suffixes, mixed qualifiers, idempotence, empty-result prevention, subset selection, track collisions and album merging. Use synthetic or redacted fixtures. Shared-qualifier transfers are outside V1 engine acceptance.
+3. Pure cleanup engine: test the exact automatic edition and mastering vocabulary, meaningful version preservation, matching words inside real titles, punctuation, nesting, repeated suffixes, mixed qualifiers, idempotence, empty-result prevention, subset selection, track collisions and album merging. Use synthetic or redacted fixtures. Shared-qualifier transfers are outside V1 engine acceptance.
 4. Preview app: scan, filter, review and export a proposed change list. Validate the packaged interface on this Mac and the 10k/50k/100k performance fixtures. The preview app contains no writer, Apply control or History window.
 5. Writer and recovery: implement durable journaling, single-writer ownership, conditional writes, readback, interruption recovery and undo. Use a fake adapter for failures at each boundary, including uncertain outcomes and a changed active library.
 6. Approved live pilot: enforce the five-track Pilot limit. Edit explicitly reviewed records spanning validated source classes. Check local results, Music restart persistence and another synced device separately. Undo and verify original values, track identity, playlists, play counts and artwork. Inspect local files where applicable. Failure of any class keeps that class disabled. Recommend a backup in the confirmation, but do not inspect or require one.

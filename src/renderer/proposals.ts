@@ -125,6 +125,11 @@ function domainSettings(settings: PreviewSettings) {
   if (settings.deluxe) rules.add("deluxe");
   if (settings.superDeluxe) rules.add("super_deluxe");
   if (settings.expanded) rules.add("expanded");
+  if (settings.remaster) rules.add("remaster");
+  if (settings.anniversary) rules.add("anniversary");
+  if (settings.reissue) rules.add("reissue");
+  if (settings.collectorsEdition) rules.add("collectors_edition");
+  if (settings.bonusTrack) rules.add("bonus_track");
   return {
     fields: { title: settings.songNames, album: settings.albumNames },
     automaticRules: rules,

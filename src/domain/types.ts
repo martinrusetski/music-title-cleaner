@@ -52,22 +52,19 @@ export interface EligibilityResult {
 export type AutomaticRule =
   | "deluxe"
   | "super_deluxe"
-  | "expanded";
-
-export type ReviewRule =
+  | "expanded"
   | "remaster"
   | "anniversary"
   | "reissue"
   | "collectors_edition"
-  | "bonus_track"
-  | "ambiguous_syntax";
+  | "bonus_track";
 
 export type NormalizationDisposition = "unchanged" | "automatic" | "review";
 
 export interface RemovedQualifier {
   original: string;
   delimiter: "parentheses" | "brackets" | "spaced_dash";
-  rule: AutomaticRule | ReviewRule;
+  rule: AutomaticRule;
 }
 
 export interface NormalizationResult {
@@ -110,7 +107,7 @@ export interface FieldProposal {
   original: string;
   proposed: string;
   status: FieldProposalStatus;
-  actionType: "none" | "remove_edition" | "review_qualifier";
+  actionType: "none" | "remove_qualifier" | "review_qualifier";
   reason: string;
   removedQualifiers: RemovedQualifier[];
 }

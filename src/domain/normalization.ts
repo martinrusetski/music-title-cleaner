@@ -2,7 +2,6 @@ import type {
   AutomaticRule,
   NormalizationResult,
   RemovedQualifier,
-  ReviewRule,
 } from "./types.js";
 
 type Suffix = {
@@ -14,7 +13,6 @@ type Suffix = {
 
 type QualifierClassification =
   | { kind: "automatic"; rule: AutomaticRule }
-  | { kind: "review"; rule: ReviewRule }
   | { kind: "mixed" }
   | { kind: "unknown" };
 
@@ -22,9 +20,6 @@ const AUTO_PATTERNS: ReadonlyArray<[AutomaticRule, RegExp]> = [
   ["super_deluxe", /^super\s+deluxe(?:\s+(?:edition|version))?$/iu],
   ["deluxe", /^deluxe(?:\s+(?:edition|version))?$/iu],
   ["expanded", /^expanded(?:\s+(?:edition|version))?$/iu],
-];
-
-const REVIEW_PATTERNS: ReadonlyArray<[ReviewRule, RegExp]> = [
   ["remaster", /^(?:(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?|remaster(?:ed)?\s+edition)$/iu],
   ["anniversary", /^(?:(?:\d+)(?:st|nd|rd|th)\s+)?anniversary(?:\s+(?:edition|version))?$/iu],
   ["reissue", /^(?:\d{4}\s+)?reissue(?:\s+(?:edition|version))?$/iu],
@@ -32,8 +27,7 @@ const REVIEW_PATTERNS: ReadonlyArray<[ReviewRule, RegExp]> = [
   ["bonus_track", /^bonus\s+tracks?(?:\s+(?:edition|version))?$/iu],
 ];
 
-const AUTO_TOKEN = /\b(?:super\s+deluxe|deluxe|expanded)\b/iu;
-const REVIEW_TOKEN = /\b(?:remaster(?:ed)?|anniversary|reissue|collector(?:'|\u2019)?s?|bonus\s+tracks?)\b/iu;
+const SUPPORTED_TOKEN = /\b(?:super\s+deluxe|deluxe|expanded|remaster(?:ed)?|anniversary|reissue|collector(?:'|\u2019)?s?|bonus\s+tracks?)\b/iu;
 
 function normalizeQualifier(value: string): string {
   return value.normalize("NFKC").trim().replace(/\s+/gu, " ");
@@ -46,11 +40,7 @@ function classifyQualifier(value: string): QualifierClassification {
     if (pattern.test(normalized)) return { kind: "automatic", rule };
   }
 
-  for (const [rule, pattern] of REVIEW_PATTERNS) {
-    if (pattern.test(normalized)) return { kind: "review", rule };
-  }
-
-  if (AUTO_TOKEN.test(normalized) || REVIEW_TOKEN.test(normalized)) {
+  if (SUPPORTED_TOKEN.test(normalized)) {
     return { kind: "mixed" };
   }
 
@@ -131,11 +121,15 @@ export function normalizeMusicName(
     "deluxe",
     "super_deluxe",
     "expanded",
+    "remaster",
+    "anniversary",
+    "reissue",
+    "collectors_edition",
+    "bonus_track",
   ]),
 ): NormalizationResult {
   let remaining = original;
   const removed: RemovedQualifier[] = [];
-  let hasReviewOnlyRule = false;
 
   while (true) {
     const suffix = parseTerminalSuffix(remaining);
@@ -143,7 +137,7 @@ export function normalizeMusicName(
 
     const classification = classifyQualifier(suffix.content);
     if (suffix.ambiguous) {
-      if (AUTO_TOKEN.test(suffix.content) || REVIEW_TOKEN.test(suffix.content)) {
+      if (SUPPORTED_TOKEN.test(suffix.content)) {
         return ambiguousResult(original, "Nested qualifier syntax needs review.");
       }
       break;
@@ -152,7 +146,7 @@ export function normalizeMusicName(
     if (classification.kind === "mixed") {
       return ambiguousResult(
         original,
-        "A removable or review-only term shares a qualifier with other text.",
+        "A supported cleanup label shares a qualifier with other text.",
       );
     }
 
@@ -164,7 +158,6 @@ export function normalizeMusicName(
       break;
     }
 
-    if (classification.kind === "review") hasReviewOnlyRule = true;
     removed.unshift({
       original: suffix.content,
       delimiter: suffix.delimiter,
@@ -192,16 +185,6 @@ export function normalizeMusicName(
 
   if (remaining.trim().length === 0) {
     return ambiguousResult(original, "Removing the qualifier would leave an empty name.");
-  }
-
-  if (hasReviewOnlyRule) {
-    return {
-      original,
-      proposed: remaining,
-      disposition: "review",
-      reason: "The trailing qualifier identifies a review-only edition or mastering change.",
-      removedQualifiers: removed,
-    };
   }
 
   return {

@@ -27,6 +27,11 @@ export interface PreviewSettings {
   deluxe: boolean;
   superDeluxe: boolean;
   expanded: boolean;
+  remaster: boolean;
+  anniversary: boolean;
+  reissue: boolean;
+  collectorsEdition: boolean;
+  bonusTrack: boolean;
 }
 
 export const DEFAULT_SETTINGS: PreviewSettings = {
@@ -35,4 +40,9 @@ export const DEFAULT_SETTINGS: PreviewSettings = {
   deluxe: true,
   superDeluxe: true,
   expanded: true,
+  remaster: true,
+  anniversary: true,
+  reissue: true,
+  collectorsEdition: true,
+  bonusTrack: true,
 };

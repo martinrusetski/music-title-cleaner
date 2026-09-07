@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { buildProposalRows, type TrackSnapshot } from "../../src/domain";
+import type { MusicScan, MusicTrackRecord } from "../../src/music/types";
 import {
   clearVisiblePreviewSelection,
   selectReadyForPreview,
   setPreviewSelection,
 } from "../../src/renderer/previewSelection";
-import { toReviewRow } from "../../src/renderer/proposals";
+import { createProposalRows, toReviewRow } from "../../src/renderer/proposals";
+import { DEFAULT_SETTINGS } from "../../src/renderer/viewTypes";
 
 function track(overrides: Partial<TrackSnapshot> = {}): TrackSnapshot {
   return {
     persistentId: "track",
-    title: "Song (2011 Remaster)",
+    title: "Song (Live / 2011 Remaster)",
     album: "Album",
     artist: "Artist",
     albumArtist: "Artist",
@@ -24,6 +26,65 @@ function track(overrides: Partial<TrackSnapshot> = {}): TrackSnapshot {
 }
 
 const validatedCandidateClasses = new Set(["subscription"] as const);
+
+function musicRecord(index: number, name: string): MusicTrackRecord {
+  return {
+    persistentId: `record-${index}`,
+    databaseId: `${index}`,
+    name,
+    album: `Album ${index}`,
+    artist: "Artist",
+    albumArtist: "Artist",
+    cloudStatus: "subscription",
+    trackClass: "file track",
+    mediaKind: "song",
+    releaseDate: null,
+    sortName: null,
+    sortAlbum: null,
+    trackNumber: 1,
+    discNumber: 1,
+    trackCount: 1,
+    discCount: 1,
+    duration: 180,
+    compilation: false,
+    hasLocation: false,
+  };
+}
+
+describe("default preview policy", () => {
+  it("marks exact terminal cleanup labels ready", () => {
+    const scan: MusicScan = {
+      libraryId: "test-library",
+      scannedAt: "2026-09-08T00:00:00.000Z",
+      tracks: [
+        "Song (2011 Remaster)",
+        "Song (25th Anniversary Edition)",
+        "Song [Reissue]",
+        "Song (Collector's Edition)",
+        "Song (Bonus Tracks)",
+      ].map((name, index) => musicRecord(index, name)),
+    };
+
+    const proposals = createProposalRows(scan, DEFAULT_SETTINGS);
+
+    expect(proposals).toHaveLength(5);
+    expect(proposals.every((row) => row.status === "ready")).toBe(true);
+    expect(proposals.every((row) => row.actionTypes.includes("remove_qualifier"))).toBe(true);
+  });
+
+  it("honors a disabled automatic cleanup category", () => {
+    const scan: MusicScan = {
+      libraryId: "test-library",
+      scannedAt: "2026-09-08T00:00:00.000Z",
+      tracks: [musicRecord(1, "Song (2011 Remaster)")],
+    };
+
+    expect(createProposalRows(scan, {
+      ...DEFAULT_SETTINGS,
+      remaster: false,
+    })).toHaveLength(0);
+  });
+});
 
 describe("toReviewRow", () => {
   it("allows review-needed rows to be included manually in a preview export", () => {

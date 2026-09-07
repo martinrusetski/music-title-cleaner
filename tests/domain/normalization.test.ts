@@ -41,15 +41,15 @@ describe("normalizeMusicName", () => {
     ["Album [Reissue]", "Album"],
     ["Album (Collector's Edition)", "Album"],
     ["Album (Bonus Tracks)", "Album"],
-  ])("returns a blocked hypothetical result for %s", (input, expected) => {
+  ])("automatically removes an exact terminal cleanup label from %s", (input, expected) => {
     const result = normalizeMusicName(input);
-    expect(result.disposition).toBe("review");
+    expect(result.disposition).toBe("automatic");
     expect(result.proposed).toBe(expected);
   });
 
-  it("preserves an earlier meaningful qualifier before a review-only suffix", () => {
+  it("preserves an earlier meaningful qualifier before an exact removable suffix", () => {
     expect(normalizeMusicName("Song (Demo) (2011 Remaster)")).toMatchObject({
-      disposition: "review",
+      disposition: "automatic",
       proposed: "Song (Demo)",
     });
   });
