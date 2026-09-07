@@ -1,6 +1,8 @@
 # Music Title Normalizer
 
-Status: planning only. No implementation or library edits. Product and UX decisions confirmed on 2026-09-06. Scope: song titles and album names.
+Status: V1 read-only preview implementation added on 2026-09-07. No Music library edits have been performed. Product and UX decisions confirmed on 2026-09-06. Scope: song titles and album names.
+
+The implemented V1 includes the reusable read-only AppleScript probe, pure cleanup and collision engine, private snapshot storage, a packaged Electron preview, virtualized review table, settings, selection, search/filtering, expanded reasons, and UTF-8 CSV export. Apply, History, recovery, undo, custom rules, and shared-qualifier transfers remain later stages. The adapter has been compiled against the installed Music dictionary, but no live library scan or setter experiment has been performed.
 
 ## Product
 

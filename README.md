@@ -1,0 +1,48 @@
+# Music Title Normalizer
+
+A local macOS utility that scans Apple Music metadata and prepares a careful, read-only preview of removable edition labels. V1 never writes to the Music library.
+
+## V1
+
+- Explicit, user-started Music scan through a read-only AppleScript allowlist
+- Automatic preview rules for Deluxe, Super Deluxe, and Expanded labels
+- Review-only handling for remasters, anniversary editions, reissues, collector editions, bonus-track labels, mixed qualifiers, and ambiguous syntax
+- Album and title collision checks plus incomplete-album safeguards
+- Dense virtualized review table with filtering, search, keyboard navigation, inline explanations, and persistent selection
+- Private local snapshots in the app's Application Support directory with restrictive permissions
+- UTF-8 CSV preview export without media paths
+- No Apply, History, writer, or background cleanup
+
+The product decisions and safety model are documented in [PLAN.md](PLAN.md). Apple integration evidence and its limits are in [docs/apple-music-research.md](docs/apple-music-research.md).
+
+## Develop
+
+Requires the current Node.js release used by this project, macOS, and Apple Music.
+
+```sh
+npm install
+npm test
+npm run dev
+```
+
+Build the local Apple Silicon app:
+
+```sh
+npm run build
+```
+
+The packaged app is written to `dist/mac-arm64/Music Title Normalizer.app`. This local V1 uses an ad-hoc signature instead of a distribution certificate; stable distribution signing is required before a future metadata writer is shipped.
+
+Run the synthetic large-library benchmark:
+
+```sh
+npm run benchmark
+```
+
+Run the read-only command-line capability probe only while Music is already open:
+
+```sh
+npm run probe -- capability
+```
+
+The probe does not open Music automatically. A full scan is available as `npm run probe -- scan`, but it reads real library metadata and should be run only as an explicit user action.

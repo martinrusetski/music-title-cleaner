@@ -1,0 +1,66 @@
+{
+  "name": "music-title-normalizer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A careful, read-only preview tool for edition labels in Apple Music.",
+  "main": "dist-electron/electron/main.js",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k \"vite\" \"npm:dev:electron\"",
+    "dev:electron": "wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .",
+    "build": "tsc -b && vite build && cross-env ELECTRON_BUILDER_CACHE=$TMPDIR/music-title-normalizer-builder-cache electron-builder --dir && codesign --force --deep --sign - \"dist/mac-arm64/Music Title Normalizer.app\"",
+    "build:renderer": "tsc -b && vite build",
+    "start": "electron .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "benchmark": "tsx scripts/benchmark-preview.ts",
+    "probe": "tsx scripts/probe-music.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-virtual": "latest",
+    "react": "latest",
+    "react-dom": "latest"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@vitejs/plugin-react": "latest",
+    "concurrently": "latest",
+    "cross-env": "latest",
+    "electron": "latest",
+    "electron-builder": "latest",
+    "tsx": "latest",
+    "typescript": "latest",
+    "vite": "latest",
+    "vitest": "latest",
+    "wait-on": "latest"
+  },
+  "build": {
+    "appId": "com.martin.music-title-normalizer",
+    "productName": "Music Title Normalizer",
+    "electronDist": "node_modules/electron/dist",
+    "asar": true,
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "resources/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/music-read.applescript",
+        "to": "music-read.applescript"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": "dir",
+      "identity": null,
+      "icon": "build/icon.png",
+      "extendInfo": {
+        "NSAppleEventsUsageDescription": "Music Title Normalizer reads your Music library to prepare a local cleanup preview. It does not change your library in this version."
+      }
+    }
+  }
+}
