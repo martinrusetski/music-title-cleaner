@@ -1,0 +1,16 @@
+.DS_Store
+
+# Private Music library scans, inventories, and exports.
+private/
+scan-data/
+exports/
+*.music-scan.json
+*.music-scan.ndjson
+*.music-preview.csv
+
+# Generated application files.
+node_modules/
+dist/
+out/
+coverage/
+*.log
