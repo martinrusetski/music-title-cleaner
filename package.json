@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "benchmark": "tsx scripts/benchmark-preview.ts",
+    "benchmark:import": "tsx scripts/benchmark-music-import.ts",
     "probe": "tsx scripts/probe-music.ts"
   },
   "dependencies": {

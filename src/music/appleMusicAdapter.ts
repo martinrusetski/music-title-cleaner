@@ -5,14 +5,6 @@ import { promisify } from "node:util";
 import type { MusicCapability, MusicScan, MusicTrackRecord, ScanProgress } from "./types.js";
 
 const execFileAsync = promisify(execFile);
-// AppleScript's record coercion becomes sharply non-linear on large result
-// sets. Small bounded reads keep Music responsive and each request well below
-// the timeout, even for very large libraries.
-const CHUNK_SIZE = 100;
-const PROTOCOL_HEADER = "MTN1";
-const ESCAPE_CHARACTER = "\x1d";
-const RECORD_SEPARATOR = "\x1e";
-const FIELD_SEPARATOR = "\x1f";
 const packagedResources = (process as NodeJS.Process & { defaultApp?: boolean; resourcesPath?: string }).resourcesPath;
 const SCRIPT_PATH = process.versions.electron && !process.defaultApp && packagedResources
   ? path.join(packagedResources, "music-read.applescript")
@@ -34,93 +26,132 @@ async function runReadCommand<T>(args: readonly string[]): Promise<T> {
   return JSON.parse(stdout.trim()) as T;
 }
 
-export function parseMusicChunkOutput(output: string): MusicTrackRecord[] {
-  const protocolOutput = output.replace(/\r?\n$/u, "");
-  if (protocolOutput.startsWith(`${PROTOCOL_HEADER}${RECORD_SEPARATOR}`)) {
-    const rows = protocolOutput.slice(PROTOCOL_HEADER.length + 1);
-    if (!rows) return [];
+type OsaScalar = string | number | boolean | null;
 
-    return rows.split(RECORD_SEPARATOR).map((row) => {
-      const fields = row.split(FIELD_SEPARATOR);
-      if (fields.length !== 19) {
-        throw new Error(`Music returned a malformed track record with ${fields.length} fields.`);
+export function parseOsaListOutput(output: string): OsaScalar[] {
+  let index = 0;
+
+  const skipWhitespace = (): void => {
+    while (/\s/u.test(output[index] ?? "")) index += 1;
+  };
+
+  const parseString = (): string => {
+    if (output[index] !== '"') throw new Error("Music returned an invalid OSA string.");
+    index += 1;
+    let value = "";
+    while (index < output.length) {
+      const character = output[index];
+      if (character === '"') {
+        index += 1;
+        return value;
       }
+      if (character === "\\") {
+        index += 1;
+        if (index >= output.length) throw new Error("Music returned an unterminated OSA string.");
+        value += output[index];
+        index += 1;
+        continue;
+      }
+      value += character;
+      index += 1;
+    }
+    throw new Error("Music returned an unterminated OSA string.");
+  };
 
-      return {
-        persistentId: decodeProtocolText(fields[0]),
-        databaseId: decodeProtocolText(fields[1]),
-        name: decodeProtocolText(fields[2]),
-        album: decodeProtocolText(fields[3]),
-        artist: decodeProtocolText(fields[4]),
-        albumArtist: decodeProtocolText(fields[5]),
-        cloudStatus: decodeProtocolText(fields[6]),
-        trackClass: decodeProtocolText(fields[7]),
-        mediaKind: decodeProtocolText(fields[8]),
-        releaseDate: decodeProtocolText(fields[9]),
-        sortName: decodeProtocolText(fields[10]),
-        sortAlbum: decodeProtocolText(fields[11]),
-        trackNumber: decodeProtocolNumber(fields[12]),
-        discNumber: decodeProtocolNumber(fields[13]),
-        trackCount: decodeProtocolNumber(fields[14]),
-        discCount: decodeProtocolNumber(fields[15]),
-        duration: decodeProtocolNumber(fields[16]),
-        compilation: decodeProtocolBoolean(fields[17]),
-        hasLocation: decodeProtocolBoolean(fields[18]),
-      };
-    });
-  }
+  const parseValue = (): OsaScalar => {
+    skipWhitespace();
+    if (output[index] === '"') return parseString();
 
-  // V1 briefly emitted a bare localized duration such as 123,45. Repair only
-  // that exact schema position so an interrupted older scan can still finish;
-  // the current AppleScript always quotes the locale-formatted value.
-  const repaired = output.trim().replace(
-    /(?<!\\)("duration"\s*:\s*-?\d+),(\d+)(?=\s*,\s*"compilation")/gu,
-    "$1.$2",
-  );
-  const records = JSON.parse(repaired) as Array<Omit<MusicTrackRecord, "duration"> & { duration: number | string }>;
-  return records.map((record) => {
-    const duration = typeof record.duration === "number"
-      ? record.duration
-      : Number(record.duration.replace(",", "."));
-    if (!Number.isFinite(duration)) throw new Error("Music returned an invalid track duration.");
-    return { ...record, duration };
-  });
-}
-
-function decodeProtocolText(field: string | undefined): string | null {
-  if (field === "N") return null;
-  if (!field?.startsWith("S")) throw new Error("Music returned an invalid text field.");
-
-  let decoded = "";
-  const encoded = field.slice(1);
-  for (let index = 0; index < encoded.length; index += 1) {
-    const character = encoded[index];
-    if (character !== ESCAPE_CHARACTER) {
-      decoded += character;
-      continue;
+    for (const prefix of ["date ", "file ", "alias "]) {
+      if (output.startsWith(prefix, index)) {
+        index += prefix.length;
+        skipWhitespace();
+        const value = parseString();
+        while (index < output.length && output[index] !== "," && output[index] !== "}") index += 1;
+        return value;
+      }
     }
 
-    const escaped = encoded[index + 1];
-    if (escaped === "e") decoded += ESCAPE_CHARACTER;
-    else if (escaped === "r") decoded += RECORD_SEPARATOR;
-    else if (escaped === "f") decoded += FIELD_SEPARATOR;
-    else throw new Error("Music returned an invalid escaped text field.");
+    const start = index;
+    while (index < output.length && output[index] !== "," && output[index] !== "}") index += 1;
+    const token = output.slice(start, index).trim();
+    if (token === "missing value") return null;
+    if (token === "true") return true;
+    if (token === "false") return false;
+    if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu.test(token)) {
+      const value = Number(token);
+      if (Number.isFinite(value)) return value;
+    }
+    if (!token) throw new Error("Music returned an empty OSA value.");
+    return token;
+  };
+
+  skipWhitespace();
+  if (output[index] !== "{") throw new Error("Music returned an invalid OSA list.");
+  index += 1;
+  skipWhitespace();
+
+  const values: OsaScalar[] = [];
+  let closed = false;
+  if (output[index] === "}") {
     index += 1;
+    closed = true;
+  } else {
+    while (index < output.length) {
+      values.push(parseValue());
+      skipWhitespace();
+      if (output[index] === "}") {
+        index += 1;
+        closed = true;
+        break;
+      }
+      if (output[index] !== ",") throw new Error("Music returned a malformed OSA list.");
+      index += 1;
+    }
   }
-  return decoded;
+
+  if (!closed) throw new Error("Music returned an unterminated OSA list.");
+
+  skipWhitespace();
+  if (index !== output.length) throw new Error("Music returned trailing OSA data.");
+  return values;
 }
 
-function decodeProtocolNumber(field: string | undefined): number {
-  if (!field?.startsWith("D")) throw new Error("Music returned an invalid numeric field.");
-  const value = Number(field.slice(1).replace(",", "."));
-  if (!Number.isFinite(value)) throw new Error("Music returned an invalid numeric field.");
-  return value;
+async function readColumn(fieldName: string): Promise<OsaScalar[]> {
+  const { stdout } = await execFileAsync("/usr/bin/osascript", [
+    "-s",
+    "s",
+    SCRIPT_PATH,
+    "column",
+    fieldName,
+  ], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: 120_000,
+  });
+  return parseOsaListOutput(stdout);
 }
 
-function decodeProtocolBoolean(field: string | undefined): boolean {
-  if (field === "B1") return true;
-  if (field === "B0") return false;
-  throw new Error("Music returned an invalid boolean field.");
+function nullableText(value: OsaScalar | undefined, fieldName: string): string | null {
+  if (value === null) return null;
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  throw new Error(`Music returned an invalid ${fieldName} value.`);
+}
+
+function numericValue(value: OsaScalar | undefined, fieldName: string): number {
+  if (value === null) return 0;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  throw new Error(`Music returned an invalid ${fieldName} value.`);
+}
+
+function booleanValue(value: OsaScalar | undefined, fieldName: string): boolean {
+  if (value === null) return false;
+  if (typeof value === "boolean") return value;
+  throw new Error(`Music returned an invalid ${fieldName} value.`);
+}
+
+function columnsMatch(left: readonly OsaScalar[], right: readonly OsaScalar[]): boolean {
+  return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
 export async function isMusicRunning(): Promise<boolean> {
@@ -150,38 +181,103 @@ export async function scanMusicLibrary(
   if (enumeratedCount !== before.count) {
     throw new Error(`Music reports ${before.count} tracks, but only ${enumeratedCount} belong to readable track classes.`);
   }
-  const rows: MusicTrackRecord[] = [];
+  const fieldNames = [
+    "persistentId",
+    "databaseId",
+    "name",
+    "album",
+    "artist",
+    "albumArtist",
+    "cloudStatus",
+    "trackClass",
+    "mediaKind",
+    "releaseDate",
+    "sortName",
+    "sortAlbum",
+    "trackNumber",
+    "discNumber",
+    "trackCount",
+    "discCount",
+    "duration",
+    "compilation",
+  ] as const;
+  const fileCount = before.collections.find((entry) => entry.kind === "file")?.count ?? 0;
+  const columnCount = fieldNames.length + (fileCount > 0 ? 2 : 0);
+  const columns = new Map<(typeof fieldNames)[number], OsaScalar[]>();
+  let completedColumns = 0;
   onProgress?.({ stage: "reading", completed: 0, total: before.count });
 
-  for (const collection of before.collections) {
-    for (let start = 1; start <= collection.count; start += CHUNK_SIZE) {
-      const end = Math.min(collection.count, start + CHUNK_SIZE - 1);
-      const { stdout } = await execFileAsync("/usr/bin/osascript", [
-        SCRIPT_PATH,
-        "chunk",
-        collection.kind,
-        String(start),
-        String(end),
-      ], {
-        encoding: "utf8",
-        maxBuffer: 64 * 1024 * 1024,
-        timeout: 120_000,
-      });
-      const chunk = parseMusicChunkOutput(stdout);
-      if (chunk.length !== end - start + 1) {
-        throw new Error(`Music returned ${chunk.length} ${collection.kind} tracks for the expected ${end - start + 1}.`);
-      }
-      rows.push(...chunk);
-      onProgress?.({ stage: "reading", completed: rows.length, total: before.count });
+  for (const fieldName of fieldNames) {
+    const column = await readColumn(fieldName);
+    if (column.length !== before.count) {
+      throw new Error(`Music returned ${column.length} ${fieldName} values for the expected ${before.count}.`);
+    }
+    columns.set(fieldName, column);
+    completedColumns += 1;
+    onProgress?.({
+      stage: "reading",
+      completed: Math.floor((completedColumns / columnCount) * before.count),
+      total: before.count,
+    });
+  }
+
+  const fileLocations = new Map<string, boolean>();
+  if (fileCount > 0) {
+    const fileIds = await readColumn("filePersistentId");
+    completedColumns += 1;
+    onProgress?.({ stage: "reading", completed: Math.floor((completedColumns / columnCount) * before.count), total: before.count });
+    const locations = await readColumn("fileLocation");
+    completedColumns += 1;
+    onProgress?.({ stage: "reading", completed: Math.floor((completedColumns / columnCount) * before.count), total: before.count });
+    if (fileIds.length !== fileCount || locations.length !== fileCount) {
+      throw new Error("Music returned incomplete local-file evidence.");
+    }
+    for (let index = 0; index < fileCount; index += 1) {
+      const persistentId = nullableText(fileIds[index], "file persistent ID");
+      if (persistentId) fileLocations.set(persistentId, locations[index] !== null);
     }
   }
 
+  const getColumn = (fieldName: (typeof fieldNames)[number]): OsaScalar[] => {
+    const column = columns.get(fieldName);
+    if (!column) throw new Error(`Music did not return the ${fieldName} column.`);
+    return column;
+  };
+  const rows: MusicTrackRecord[] = Array.from({ length: before.count }, (_, index) => {
+    const persistentId = nullableText(getColumn("persistentId")[index], "persistent ID");
+    return {
+      persistentId,
+      databaseId: nullableText(getColumn("databaseId")[index], "database ID"),
+      name: nullableText(getColumn("name")[index], "name"),
+      album: nullableText(getColumn("album")[index], "album"),
+      artist: nullableText(getColumn("artist")[index], "artist"),
+      albumArtist: nullableText(getColumn("albumArtist")[index], "album artist"),
+      cloudStatus: nullableText(getColumn("cloudStatus")[index], "cloud status"),
+      trackClass: nullableText(getColumn("trackClass")[index], "track class"),
+      mediaKind: nullableText(getColumn("mediaKind")[index], "media kind"),
+      releaseDate: nullableText(getColumn("releaseDate")[index], "release date"),
+      sortName: nullableText(getColumn("sortName")[index], "sort name"),
+      sortAlbum: nullableText(getColumn("sortAlbum")[index], "sort album"),
+      trackNumber: numericValue(getColumn("trackNumber")[index], "track number"),
+      discNumber: numericValue(getColumn("discNumber")[index], "disc number"),
+      trackCount: numericValue(getColumn("trackCount")[index], "track count"),
+      discCount: numericValue(getColumn("discCount")[index], "disc count"),
+      duration: numericValue(getColumn("duration")[index], "duration"),
+      compilation: booleanValue(getColumn("compilation")[index], "compilation"),
+      hasLocation: persistentId ? (fileLocations.get(persistentId) ?? false) : false,
+    };
+  });
+
   onProgress?.({ stage: "checking", completed: rows.length, total: before.count });
-  const after = await readCapability();
+  const [after, afterPersistentIds] = await Promise.all([
+    readCapability(),
+    readColumn("persistentId"),
+  ]);
   if (
     before.libraryId !== after.libraryId ||
     before.count !== after.count ||
-    JSON.stringify(before.collections) !== JSON.stringify(after.collections)
+    JSON.stringify(before.collections) !== JSON.stringify(after.collections) ||
+    !columnsMatch(getColumn("persistentId"), afterPersistentIds)
   ) {
     throw new Error("This scan is incomplete because the Music library changed while it was being read.");
   }

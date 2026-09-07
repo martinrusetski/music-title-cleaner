@@ -39,6 +39,12 @@ Run the synthetic large-library benchmark:
 npm run benchmark
 ```
 
+With Music already open, run the real read-only import benchmark. It prints only the track count, elapsed time, and throughput:
+
+```sh
+npm run benchmark:import
+```
+
 Run the read-only command-line capability probe only while Music is already open:
 
 ```sh
