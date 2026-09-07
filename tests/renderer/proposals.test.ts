@@ -3,7 +3,7 @@ import { buildProposalRows, type TrackSnapshot } from "../../src/domain";
 import {
   clearVisiblePreviewSelection,
   selectReadyForPreview,
-  togglePreviewSelection,
+  setPreviewSelection,
 } from "../../src/renderer/previewSelection";
 import { toReviewRow } from "../../src/renderer/proposals";
 
@@ -47,16 +47,6 @@ describe("toReviewRow", () => {
 });
 
 describe("preview selection", () => {
-  it("toggles review-needed rows independently while keeping them unsafe to apply", () => {
-    const [review] = buildProposalRows([track()], { validatedCandidateClasses });
-
-    const selected = togglePreviewSelection([review], new Set(), review.id);
-
-    expect([...selected]).toEqual([review.id]);
-    expect(review.selectable).toBe(false);
-    expect(togglePreviewSelection([review], selected, review.id).size).toBe(0);
-  });
-
   it("preserves manual review selections when selecting ready results", () => {
     const [review] = buildProposalRows([track()], { validatedCandidateClasses });
     const [ready] = buildProposalRows(
@@ -73,6 +63,24 @@ describe("preview selection", () => {
     expect([...selected].sort()).toEqual([ready.id, review.id].sort());
   });
 
+  it("checks only visible ready rows even when an album change has hidden members", () => {
+    const ready = buildProposalRows(
+      [
+        track({ persistentId: "ready-a", title: "A", album: "Album (Deluxe)" }),
+        track({ persistentId: "ready-b", title: "B", album: "Album (Deluxe)" }),
+      ],
+      { validatedCandidateClasses },
+    );
+
+    const selected = selectReadyForPreview(
+      ready,
+      new Set(),
+      new Set([ready[0].id]),
+    );
+
+    expect([...selected]).toEqual([ready[0].id]);
+  });
+
   it("clears visible review selections", () => {
     const [review] = buildProposalRows([track()], { validatedCandidateClasses });
 
@@ -81,5 +89,42 @@ describe("preview selection", () => {
       new Set([review.id]),
       new Set([review.id]),
     ).size).toBe(0);
+  });
+
+  it("checks and unchecks mixed rows individually", () => {
+    const ready = buildProposalRows(
+      [
+        track({ persistentId: "ready-a", title: "A", album: "Album (Deluxe)" }),
+        track({ persistentId: "ready-b", title: "B", album: "Album (Deluxe)" }),
+      ],
+      { validatedCandidateClasses },
+    );
+    const [review] = buildProposalRows(
+      [track({ persistentId: "review" })],
+      { validatedCandidateClasses },
+    );
+    const [ineligible] = buildProposalRows(
+      [track({ persistentId: "ineligible", cloudStatus: "removed" })],
+      { validatedCandidateClasses },
+    );
+    const proposals = [...ready, review, ineligible];
+
+    const checked = setPreviewSelection(
+      proposals,
+      new Set(),
+      new Set([ready[0].id, review.id, ineligible.id]),
+      true,
+    );
+    expect([...checked].sort()).toEqual(
+      [ready[0].id, review.id].sort(),
+    );
+
+    const unchecked = setPreviewSelection(
+      proposals,
+      checked,
+      new Set([ready[0].id]),
+      false,
+    );
+    expect([...unchecked]).toEqual([review.id]);
   });
 });

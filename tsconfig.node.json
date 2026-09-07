@@ -11,5 +11,13 @@
     "types": ["node"],
     "composite": true
   },
-  "include": ["electron", "scripts", "src/music", "src/shared", "src/domain"]
+  "include": [
+    "electron",
+    "scripts",
+    "src/music",
+    "src/shared",
+    "src/domain",
+    "src/renderer/previewSelection.ts",
+    "src/renderer/tableInteractions.ts"
+  ]
 }

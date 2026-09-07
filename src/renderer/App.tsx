@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { MusicScan, ScanProgress } from "../music/types";
 import { serializePreviewCsv, toReviewRow, type ProposalRow } from "./proposals";
-import { clearVisiblePreviewSelection, selectReadyForPreview, togglePreviewSelection } from "./previewSelection";
+import { clearVisiblePreviewSelection, selectReadyForPreview, setPreviewSelection } from "./previewSelection";
 import { ExportIcon, RefreshIcon, SearchIcon, SettingsIcon } from "./components/Icons";
 import { ReviewTable } from "./components/ReviewTable";
 import { SettingsSheet } from "./components/SettingsSheet";
@@ -49,6 +49,7 @@ export default function App() {
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [showSelectedOnly, setShowSelectedOnly] = useState(false);
   const [notice, setNotice] = useState("");
@@ -84,13 +85,14 @@ export default function App() {
         searchRef.current?.focus();
       } else if (event.key === "Escape") {
         if (settingsOpen) setSettingsOpen(false);
+        else if (highlighted.size) setHighlighted(new Set());
         else if (expanded.size) setExpanded(new Set());
         else if (search) setSearch("");
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [expanded.size, search, settingsOpen]);
+  }, [expanded.size, highlighted.size, search, settingsOpen]);
 
   const reviewRows = useMemo(() => proposals.map(toReviewRow), [proposals]);
   const counts = useMemo(() => ({
@@ -118,6 +120,14 @@ export default function App() {
     return { rows, detailMatches };
   }, [deferredSearch, filter, reviewRows, selected, showSelectedOnly]);
 
+  useEffect(() => {
+    const visibleIds = new Set(searched.rows.map((row) => row.id));
+    setHighlighted((current) => {
+      const next = new Set([...current].filter((id) => visibleIds.has(id)));
+      return next.size === current.size ? current : next;
+    });
+  }, [searched.rows]);
+
   const hiddenSelected = [...selected].filter((id) => !searched.rows.some((row) => row.id === id)).length;
 
   const startScan = async () => {
@@ -131,6 +141,7 @@ export default function App() {
     setScan(null);
     setProposals([]);
     setSelected(new Set());
+    setHighlighted(new Set());
     setShowSelectedOnly(false);
     setExpanded(new Set());
     setProgress({ stage: "connecting", completed: 0, total: 0 });
@@ -153,10 +164,6 @@ export default function App() {
     }
   };
 
-  const toggleSelected = (id: string) => {
-    setSelected((current) => togglePreviewSelection(proposals, current, id));
-  };
-
   const toggleExpanded = (id: string) => setExpanded((current) => {
     const next = new Set(current);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -173,6 +180,10 @@ export default function App() {
     return clearVisiblePreviewSelection(proposals, current, visibleIds);
   });
 
+  const setChecked = (ids: ReadonlySet<string>, checked: boolean) => {
+    setSelected((current) => setPreviewSelection(proposals, current, ids, checked));
+  };
+
   const exportPreview = async () => {
     const visibleIds = new Set(searched.rows.map((row) => row.id));
     const selectedRows = selected.size ? proposals.filter((row) => selected.has(row.id)) : proposals.filter((row) => visibleIds.has(row.id));
@@ -188,6 +199,7 @@ export default function App() {
     }
     setSettings(next);
     setSelected(new Set());
+    setHighlighted(new Set());
     setShowSelectedOnly(false);
     setExpanded(new Set());
     setSettingsOpen(false);
@@ -224,16 +236,32 @@ export default function App() {
               <FilterButton label="Review needed" count={counts.review} active={filter === "review"} onClick={() => setFilter("review")} />
               <FilterButton label="Not eligible" count={counts["not-eligible"]} active={filter === "not-eligible"} onClick={() => setFilter("not-eligible")} />
             </div>
-            <div className="selection-actions"><button onClick={selectReady}>Select Ready Results</button><button onClick={clearVisibleSelection}>Clear Selection</button></div>
+            <div className="selection-actions">
+              <button onClick={selectReady}>Check Ready</button>
+              <button onClick={clearVisibleSelection}>Uncheck Visible</button>
+              <span className="selection-divider" aria-hidden="true" />
+              <span className="highlight-count">{highlighted.size.toLocaleString()} selected</span>
+              <button disabled={!highlighted.size} onClick={() => setChecked(highlighted, true)}>Check Selected</button>
+              <button disabled={!highlighted.size} onClick={() => setChecked(highlighted, false)}>Uncheck Selected</button>
+            </div>
             <label className="search"><SearchIcon /><input ref={searchRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search library" aria-label="Search changes" /></label>
           </section>
 
-          <ReviewTable rows={searched.rows} selected={selected} expanded={expanded} detailMatches={searched.detailMatches} onToggleSelected={toggleSelected} onToggleExpanded={toggleExpanded} />
+          <ReviewTable
+            rows={searched.rows}
+            checked={selected}
+            highlighted={highlighted}
+            expanded={expanded}
+            detailMatches={searched.detailMatches}
+            onHighlightedChange={setHighlighted}
+            onSetChecked={setChecked}
+            onToggleExpanded={toggleExpanded}
+          />
 
           <footer className="app-footer">
-            <div><strong>{selected.size.toLocaleString()} tracks selected</strong>{hiddenSelected ? <span> · {hiddenSelected.toLocaleString()} hidden</span> : null}<span className="safe-note">Selection controls preview export only. Nothing has been changed.</span></div>
+            <div><strong>{selected.size.toLocaleString()} tracks checked</strong>{hiddenSelected ? <span> · {hiddenSelected.toLocaleString()} hidden</span> : null}<span className="safe-note">Checks control preview export only. Nothing has been changed.</span></div>
             <div className="footer-actions">
-              {selected.size > 0 && <button className="button" aria-pressed={showSelectedOnly} onClick={() => { setFilter("all"); setSearch(""); setShowSelectedOnly((current) => !current); }}>{showSelectedOnly ? "Show All" : "Show Selected"}</button>}
+              {selected.size > 0 && <button className="button" aria-pressed={showSelectedOnly} onClick={() => { setFilter("all"); setSearch(""); setShowSelectedOnly((current) => !current); }}>{showSelectedOnly ? "Show All" : "Show Checked"}</button>}
               <button className="button primary" disabled={searched.rows.length === 0 && selected.size === 0} onClick={exportPreview}><ExportIcon />Export Preview</button>
             </div>
           </footer>
