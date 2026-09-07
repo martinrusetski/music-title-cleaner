@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { evaluateSelection, selectReadyResults, toggleRowSelection } from "../domain";
 import type { MusicScan, ScanProgress } from "../music/types";
 import { serializePreviewCsv, toReviewRow, type ProposalRow } from "./proposals";
+import { clearVisiblePreviewSelection, selectReadyForPreview, togglePreviewSelection } from "./previewSelection";
 import { ExportIcon, RefreshIcon, SearchIcon, SettingsIcon } from "./components/Icons";
 import { ReviewTable } from "./components/ReviewTable";
 import { SettingsSheet } from "./components/SettingsSheet";
@@ -154,7 +154,7 @@ export default function App() {
   };
 
   const toggleSelected = (id: string) => {
-    setSelected((current) => new Set(toggleRowSelection(proposals, current, id)));
+    setSelected((current) => togglePreviewSelection(proposals, current, id));
   };
 
   const toggleExpanded = (id: string) => setExpanded((current) => {
@@ -165,16 +165,12 @@ export default function App() {
 
   const selectReady = () => setSelected((current) => {
     const visibleIds = new Set(searched.rows.map((row) => row.id));
-    const next = new Set([...current, ...selectReadyResults(proposals, visibleIds)]);
-    return new Set(evaluateSelection(proposals, next, visibleIds).selectedRowIds);
+    return selectReadyForPreview(proposals, current, visibleIds);
   });
 
   const clearVisibleSelection = () => setSelected((current) => {
-    let next = new Set(current);
-    for (const row of searched.rows) {
-      if (next.has(row.id)) next = new Set(toggleRowSelection(proposals, next, row.id));
-    }
-    return next;
+    const visibleIds = new Set(searched.rows.map((row) => row.id));
+    return clearVisiblePreviewSelection(proposals, current, visibleIds);
   });
 
   const exportPreview = async () => {
@@ -235,7 +231,7 @@ export default function App() {
           <ReviewTable rows={searched.rows} selected={selected} expanded={expanded} detailMatches={searched.detailMatches} onToggleSelected={toggleSelected} onToggleExpanded={toggleExpanded} />
 
           <footer className="app-footer">
-            <div><strong>{selected.size.toLocaleString()} tracks selected</strong>{hiddenSelected ? <span> · {hiddenSelected.toLocaleString()} hidden</span> : null}<span className="safe-note">Nothing has been changed.</span></div>
+            <div><strong>{selected.size.toLocaleString()} tracks selected</strong>{hiddenSelected ? <span> · {hiddenSelected.toLocaleString()} hidden</span> : null}<span className="safe-note">Selection controls preview export only. Nothing has been changed.</span></div>
             <div className="footer-actions">
               {selected.size > 0 && <button className="button" aria-pressed={showSelectedOnly} onClick={() => { setFilter("all"); setSearch(""); setShowSelectedOnly((current) => !current); }}>{showSelectedOnly ? "Show All" : "Show Selected"}</button>}
               <button className="button primary" disabled={searched.rows.length === 0 && selected.size === 0} onClick={exportPreview}><ExportIcon />Export Preview</button>

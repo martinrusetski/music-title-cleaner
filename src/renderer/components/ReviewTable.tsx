@@ -92,7 +92,7 @@ export function ReviewTable({ rows, selected, expanded, detailMatches, onToggleS
                   <span className="selection-cell">
                     <input
                       type="checkbox"
-                      aria-label={`Select ${row.originalSong}`}
+                      aria-label={`Include ${row.originalSong} in export`}
                       checked={isSelected}
                       disabled={!row.selectionEnabled}
                       onChange={() => onToggleSelected(row.id)}

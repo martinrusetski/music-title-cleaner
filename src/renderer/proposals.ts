@@ -157,7 +157,7 @@ export function toReviewRow(row: ProposalRow): ReviewRow {
     statusLabel: row.status === "review_needed" ? (row.conflicts.some((conflict) => conflict.kind === "album") ? "Album conflict" : "Review needed") : row.status === "not_eligible" ? "Not eligible" : "Ready",
     reason: row.reasons.join(" "),
     actionType: row.actionTypes.join("+") || "none",
-    selectionEnabled: row.selectable,
+    selectionEnabled: row.status === "ready" || row.status === "review_needed",
     conflictingRecords: conflictNames.length ? conflictNames : undefined,
   };
 }

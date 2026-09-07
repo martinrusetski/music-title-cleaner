@@ -53,7 +53,7 @@ Always preserve the recording information carried by Live, Demo, Acoustic, Unplu
 - Detect separate original album groups that would acquire the same album name and album artist. Removing Deluxe from one edition must not silently combine it with a standard edition already present.
 - Consider compilation flags, disc/track numbers, duration and available identifiers as supporting evidence. Do not assume album name plus artist uniquely identifies a release; ambiguous grouping needs review.
 - Show every song as a separate row, repeating the album rename in each affected Album cell. Internally link album-wide changes, and block an automatic album rename if any member is skipped or unavailable. Released tracks may still have independent title cleanup on a pre-added album.
-- Show the specific conflicting records and retained original values. A blocked row may show the hypothetical cleanup, but it must look disabled and cannot be selected. V1 has no force switch or per-row custom editor.
+- Show the specific conflicting records and retained original values. A blocked row may show the hypothetical cleanup, but it remains ineligible for automatic application. Read-only V1 may include it manually in a preview export; that selection is not approval for a future write. V1 has no force switch or per-row custom editor.
 
 ## Track eligibility
 
@@ -134,13 +134,13 @@ Scanning is one user action even though it contains an internal capability check
 
 The review screen is a full-width table with compact single-line rows, targeting 30-32 CSS pixels at default scale. Columns are selection, optional Track, Song, Album, Artist, Source and Status. Track shows a meaningful track number or disc-track form such as `2-03`, not an arbitrary row index. Each row is exactly one song. No collapsed album summary rows, secondary-text stacks, sidebars or permanent inspector.
 
-Song and Album cells show the struck-through original value followed by an arrow and the proposed value. An unchanged field appears once without decoration. Repeat an album proposal in every affected song row. A blocked row may show its hypothetical result, but the styling and disabled selection must make its status clear. Resizable and optional columns plus horizontal scrolling preserve the dense default. Full text and reasons must be available without hovering.
+Song and Album cells show the struck-through original value followed by an arrow and the proposed value. An unchanged field appears once without decoration. Repeat an album proposal in every affected song row. A blocked row may show its hypothetical result, but the styling and status must make its need for review clear. Resizable and optional columns plus horizontal scrolling preserve the dense default. Full text and reasons must be available without hovering.
 
 The toolbar contains All, Ready, Review needed and Not eligible filters plus search. Counts refer to tracks, not album groups or field edits. Search covers original and proposed song names, original and proposed album names, artist, source and status reason. Indicate when a row matched text that is visible only in its expanded explanation.
 
-Default order is Ready, Review needed and Not eligible. Within each status, keep albums together and order by artist, album, disc and track. Users may change the sort. Exceptions expand inline beneath their row and show the reason, conflicting records and why the row cannot be selected. Keep text or icons in addition to color.
+Default order is Ready, Review needed and Not eligible. Within each status, keep albums together and order by artist, album, disc and track. Users may change the sort. Exceptions expand inline beneath their row and show the reason, conflicting records and why the result needs review or cannot be included. Keep text or icons in addition to color.
 
-Nothing is selected after a scan. Replace an ambiguous header checkbox with `Select Ready Results` and `Clear Selection`; selection applies only to the current filter and search. Selection persists when rows become hidden. The footer reports both total and hidden selected tracks and offers `Show selected`. Changing settings or replacing the snapshot clears all selections and requires a fresh review.
+Nothing is selected after a scan. Replace an ambiguous header checkbox with `Select Ready Results` and `Clear Selection`; selection applies only to the current filter and search. `Select Ready Results` selects only automatically safe rows. Review-needed rows may be included individually in the read-only preview export, while Not eligible rows remain disabled. Export selection must remain separate from eligibility for any future Apply flow. Selection persists when rows become hidden. The footer reports both total and hidden selected tracks and offers `Show selected`. Changing settings or replacing the snapshot clears all selections and requires a fresh review.
 
 Settings uses three sections:
 
