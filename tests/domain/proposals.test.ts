@@ -42,6 +42,22 @@ describe("buildProposalRows", () => {
     expect(rows[0]?.reasons.join(" ")).toContain("custom song sort");
   });
 
+  it("does not treat Music's mirrored sort values as custom overrides", () => {
+    const [titleRow] = buildProposalRows(
+      [track("title", "Song (Deluxe)", "Album", "title-group", { customSortTitle: "Song (Deluxe)" })],
+      { validatedCandidateClasses: validated },
+    );
+    const [albumRow] = buildProposalRows(
+      [track("album", "Song", "Album (Expanded)", "album-group", { customSortAlbum: "Album (Expanded)" })],
+      { validatedCandidateClasses: validated },
+    );
+
+    expect(titleRow.title.status).toBe("ready");
+    expect(titleRow.selectable).toBe(true);
+    expect(albumRow.album.status).toBe("ready");
+    expect(albumRow.selectable).toBe(true);
+  });
+
   it("uses stable row identities and deterministic ordering", () => {
     const rows = buildProposalRows(
       [

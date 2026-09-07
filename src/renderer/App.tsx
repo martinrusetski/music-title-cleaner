@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { evaluateSelection, selectReadyResults, toggleRowSelection } from "../domain";
 import type { MusicScan, ScanProgress } from "../music/types";
 import { serializePreviewCsv, toReviewRow, type ProposalRow } from "./proposals";
 import { ExportIcon, RefreshIcon, SearchIcon, SettingsIcon } from "./components/Icons";
@@ -153,13 +154,7 @@ export default function App() {
   };
 
   const toggleSelected = (id: string) => {
-    const row = reviewRows.find((item) => item.id === id);
-    if (!row?.selectionEnabled) return;
-    setSelected((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
+    setSelected((current) => new Set(toggleRowSelection(proposals, current, id)));
   };
 
   const toggleExpanded = (id: string) => setExpanded((current) => {
@@ -169,14 +164,16 @@ export default function App() {
   });
 
   const selectReady = () => setSelected((current) => {
-    const next = new Set(current);
-    searched.rows.filter((row) => row.selectionEnabled).forEach((row) => next.add(row.id));
-    return next;
+    const visibleIds = new Set(searched.rows.map((row) => row.id));
+    const next = new Set([...current, ...selectReadyResults(proposals, visibleIds)]);
+    return new Set(evaluateSelection(proposals, next, visibleIds).selectedRowIds);
   });
 
   const clearVisibleSelection = () => setSelected((current) => {
-    const next = new Set(current);
-    searched.rows.forEach((row) => next.delete(row.id));
+    let next = new Set(current);
+    for (const row of searched.rows) {
+      if (next.has(row.id)) next = new Set(toggleRowSelection(proposals, next, row.id));
+    }
     return next;
   });
 

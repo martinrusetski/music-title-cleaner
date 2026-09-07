@@ -102,6 +102,7 @@ function blockDisagreeingSortFields(row: ProposalRow, track: TrackSnapshot): voi
   if (
     row.title.status === "ready" &&
     track.customSortTitle?.trim() &&
+    normalizedComparisonKey(track.customSortTitle) !== normalizedComparisonKey(row.title.original) &&
     normalizedComparisonKey(track.customSortTitle) !== normalizedComparisonKey(row.title.proposed)
   ) {
     blockField(row, "title", "The custom song sort value disagrees with the proposed name.");
@@ -109,6 +110,7 @@ function blockDisagreeingSortFields(row: ProposalRow, track: TrackSnapshot): voi
   if (
     row.album.status === "ready" &&
     track.customSortAlbum?.trim() &&
+    normalizedComparisonKey(track.customSortAlbum) !== normalizedComparisonKey(row.album.original) &&
     normalizedComparisonKey(track.customSortAlbum) !== normalizedComparisonKey(row.album.proposed)
   ) {
     blockField(row, "album", "The custom album sort value disagrees with the proposed name.");
