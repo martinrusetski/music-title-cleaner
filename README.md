@@ -9,7 +9,7 @@ A local macOS utility that scans Apple Music metadata and prepares a careful, re
 - Partial mastering cleanup that preserves meaningful mix, edit, demo, live, attribution, and other version text in the same qualifier
 - Actionable review proposals for unrecognized mixed labels, while rows without any proposed change stay out of the table
 - Album and title collision checks plus incomplete-album safeguards
-- Dense virtualized review table with resizable columns, filtering, search, mouse and keyboard range selection, batch checking, and inline explanations
+- Dense virtualized review table with sortable and resizable columns, filtering, search, mouse and keyboard range selection, right-click batch checking, and inline explanations
 - Private local snapshots in the app's Application Support directory with restrictive permissions
 - UTF-8 CSV preview export without media paths
 - No Apply, History, writer, or background cleanup

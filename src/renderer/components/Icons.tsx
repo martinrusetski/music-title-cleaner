@@ -30,6 +30,10 @@ export function ChevronIcon(props: IconProps) {
   return <svg {...base} {...props}><path d="m9 18 6-6-6-6" /></svg>;
 }
 
+export function SortIcon(props: IconProps) {
+  return <svg {...base} {...props}><path d="m8 10 4-4 4 4M16 14l-4 4-4-4" /></svg>;
+}
+
 export function CheckIcon(props: IconProps) {
   return <svg {...base} {...props}><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" /><path d="m8 12 2.5 2.5L16.5 8.5" stroke="white" strokeWidth="2" /></svg>;
 }
