@@ -1,0 +1,188 @@
+export type MetadataField = "name" | "album";
+
+export interface MetadataChangeInput {
+  original: string;
+  intended: string;
+  approval?: "automatic" | "manual";
+}
+
+export interface ApplyTrackInput {
+  persistentId: string;
+  databaseId?: string;
+  artist: string;
+  albumArtist: string;
+  albumGroupId: string;
+  currentTitle: string;
+  currentAlbum: string;
+  title?: MetadataChangeInput;
+  album?: MetadataChangeInput;
+}
+
+export interface ApplyRequest {
+  libraryId: string;
+  tracks: ApplyTrackInput[];
+}
+
+export type PreflightIssueCode =
+  | "invalid-request"
+  | "library-changed"
+  | "track-missing"
+  | "value-changed"
+  | "incomplete-album"
+  | "album-collision"
+  | "title-collision";
+
+export interface PreflightIssue {
+  code: PreflightIssueCode;
+  message: string;
+  persistentIds: string[];
+}
+
+export type ApplyOperationStatus =
+  | "pending"
+  | "sending"
+  | "applied"
+  | "skipped"
+  | "failed"
+  | "unknown";
+
+export type RestoreOperationStatus =
+  | "pending"
+  | "sending"
+  | "restored"
+  | "skipped"
+  | "failed"
+  | "unknown";
+
+export type HistoryBatchStatus =
+  | "prepared"
+  | "running"
+  | "completed"
+  | "failed"
+  | "partial"
+  | "needs_attention"
+  | "restoring"
+  | "partially_restored"
+  | "restored";
+
+export interface HistoryOperation {
+  id: string;
+  persistentId: string;
+  databaseId?: string;
+  artist: string;
+  albumArtist: string;
+  albumGroupId: string;
+  trackTitle: string;
+  trackAlbum: string;
+  field: MetadataField;
+  originalValue: string;
+  intendedValue: string;
+  approval?: "automatic" | "manual";
+  status: ApplyOperationStatus;
+  verifiedValue?: string;
+  error?: string;
+  appliedAt?: string;
+  restoreStatus?: RestoreOperationStatus;
+  restoreVerifiedValue?: string;
+  restoreError?: string;
+  restoredAt?: string;
+  recoveryObservedValue?: string;
+  recoveryObservedAt?: string;
+}
+
+export interface HistoryBatch {
+  version: 1;
+  id: string;
+  libraryId: string;
+  createdAt: string;
+  updatedAt: string;
+  status: HistoryBatchStatus;
+  operations: HistoryOperation[];
+}
+
+export function historyBatchNeedsRecovery(batch: HistoryBatch): boolean {
+  if (batch.status === "prepared" || batch.status === "running" || batch.status === "restoring") return true;
+  return batch.operations.some((operation) =>
+    operation.status === "pending" || operation.status === "sending" || operation.status === "unknown" ||
+    operation.restoreStatus === "pending" || operation.restoreStatus === "sending" || operation.restoreStatus === "unknown",
+  );
+}
+
+export function historyBatchHasIncompleteAlbumRename(batch: HistoryBatch): boolean {
+  const groups = new Map<string, HistoryOperation[]>();
+  for (const operation of batch.operations) {
+    if (operation.field !== "album") continue;
+    groups.set(operation.albumGroupId, [...(groups.get(operation.albumGroupId) ?? []), operation]);
+  }
+  return [...groups.values()].some((operations) => {
+    const activeApplied = operations.filter((operation) => operation.status === "applied" && operation.restoreStatus !== "restored").length;
+    return activeApplied > 0 && activeApplied < operations.length;
+  });
+}
+
+export interface SafetyTrackRecord {
+  persistentId: string;
+  databaseId?: string;
+  libraryIndex?: number;
+  name: string;
+  album: string;
+  artist: string;
+  albumArtist: string;
+  cloudStatus?: string;
+  trackClass?: string;
+  releaseDate?: string;
+}
+
+export interface SafetyScan {
+  libraryId: string;
+  tracks: SafetyTrackRecord[];
+}
+
+export type ConditionalWriteStatus =
+  | "applied"
+  | "stale"
+  | "missing"
+  | "identity_mismatch"
+  | "library_mismatch";
+
+export interface ConditionalWriteResult {
+  status: ConditionalWriteStatus;
+  value?: string;
+  message?: string;
+}
+
+export type ApplyResult =
+  | { ok: true; batch: HistoryBatch }
+  | { ok: false; code: "busy" | "preflight-failed" | "write-failed"; message: string; issues?: PreflightIssue[] };
+
+export type RestoreEligibility =
+  | "ready"
+  | "already-restored"
+  | "changed-since-cleanup"
+  | "missing"
+  | "unresolved";
+
+export interface RestorePreviewItem {
+  operationId: string;
+  eligibility: RestoreEligibility;
+  currentValue?: string;
+  message: string;
+}
+
+export type RestorePreviewResult =
+  | { ok: true; batchId: string; items: RestorePreviewItem[] }
+  | { ok: false; message: string };
+
+export type RestoreResult =
+  | { ok: true; batch: HistoryBatch }
+  | { ok: false; code: "busy" | "preflight-failed" | "restore-failed"; message: string; issues?: PreflightIssue[] };
+
+export interface WriterProgress {
+  phase: "applying" | "restoring";
+  completed: number;
+  total: number;
+}
+
+export type ForgetHistoryResult =
+  | { ok: true }
+  | { ok: false; message: string };

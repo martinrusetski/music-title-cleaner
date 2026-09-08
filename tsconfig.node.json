@@ -17,6 +17,8 @@
     "src/music",
     "src/shared",
     "src/domain",
+    "src/history",
+    "src/writer",
     "src/renderer/previewSelection.ts",
     "src/renderer/tableInteractions.ts"
   ]

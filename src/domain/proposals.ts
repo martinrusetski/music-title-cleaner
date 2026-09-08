@@ -108,25 +108,6 @@ function tentativeTitle(row: ProposalRow): string {
     : row.title.original;
 }
 
-function blockDisagreeingSortFields(row: ProposalRow, track: TrackSnapshot): void {
-  if (
-    row.title.status === "ready" &&
-    track.customSortTitle?.trim() &&
-    normalizedComparisonKey(track.customSortTitle) !== normalizedComparisonKey(row.title.original) &&
-    normalizedComparisonKey(track.customSortTitle) !== normalizedComparisonKey(row.title.proposed)
-  ) {
-    blockField(row, "title", "The custom song sort value disagrees with the proposed name.");
-  }
-  if (
-    row.album.status === "ready" &&
-    track.customSortAlbum?.trim() &&
-    normalizedComparisonKey(track.customSortAlbum) !== normalizedComparisonKey(row.album.original) &&
-    normalizedComparisonKey(track.customSortAlbum) !== normalizedComparisonKey(row.album.proposed)
-  ) {
-    blockField(row, "album", "The custom album sort value disagrees with the proposed name.");
-  }
-}
-
 function albumDestinationKey(row: ProposalRow, album: string): string {
   return [
     normalizedComparisonKey(row.albumArtist),
@@ -145,9 +126,7 @@ function blockIncompleteAlbumGroups(rows: ProposalRow[]): void {
   for (const members of groups.values()) {
     if (!members.some((row) => row.album.status === "ready")) continue;
 
-    const reason = members.some((row) => row.albumGroupConfidence === "ambiguous")
-      ? "Album grouping is ambiguous, so the album-wide rename needs review."
-      : members.some((row) => row.eligibility.state !== "eligible")
+    const reason = members.some((row) => row.eligibility.state !== "eligible")
         ? "At least one album member is skipped or unavailable. The album-wide rename is blocked."
         : members.some((row) => row.album.status !== "ready") ||
             new Set(members.map((row) => normalizedComparisonKey(row.album.proposed))).size > 1
@@ -332,7 +311,6 @@ export function buildProposalRows(
       reasons: [],
       conflicts: [],
     };
-    blockDisagreeingSortFields(row, track);
     refreshProposalRowState(row);
     return row;
   });

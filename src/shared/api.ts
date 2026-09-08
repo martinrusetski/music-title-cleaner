@@ -1,4 +1,13 @@
 import type { MusicScan, ScanProgress } from "../music/types.js";
+import type {
+  ApplyRequest,
+  ApplyResult,
+  ForgetHistoryResult,
+  HistoryBatch,
+  RestorePreviewResult,
+  RestoreResult,
+  WriterProgress,
+} from "./history.js";
 
 export type ScanResult =
   | { ok: true; scan: MusicScan }
@@ -13,4 +22,11 @@ export interface MusicNormalizerApi {
     | { ok: true; filePath: string }
     | { ok: false; canceled?: boolean; message?: string }
   >;
+  apply(request: ApplyRequest): Promise<ApplyResult>;
+  onWriterProgress(listener: (progress: WriterProgress) => void): () => void;
+  openHistory(): Promise<void>;
+  listHistory(): Promise<HistoryBatch[]>;
+  previewRestore(batchId: string, operationIds?: string[]): Promise<RestorePreviewResult>;
+  restore(batchId: string, operationIds: string[]): Promise<RestoreResult>;
+  forgetHistory(batchId: string): Promise<ForgetHistoryResult>;
 }

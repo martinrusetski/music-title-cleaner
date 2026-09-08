@@ -2,7 +2,7 @@
   "name": "music-title-normalizer",
   "version": "0.1.0",
   "private": true,
-  "description": "A careful, read-only preview tool for edition labels in Apple Music.",
+  "description": "A careful cleanup tool for edition labels in Apple Music, with guarded writes and local undo history.",
   "main": "dist-electron/electron/main.js",
   "type": "module",
   "scripts": {
@@ -41,17 +41,25 @@
     "appId": "com.martin.music-title-normalizer",
     "productName": "Music Title Normalizer",
     "electronDist": "node_modules/electron/dist",
+    "electronLanguages": [
+      "en",
+      "pl"
+    ],
     "asar": true,
     "files": [
-      "dist/**/*",
+      "dist/index.html",
+      "dist/assets/**/*",
       "dist-electron/**/*",
-      "resources/**/*",
       "package.json"
     ],
     "extraResources": [
       {
         "from": "resources/music-read.applescript",
         "to": "music-read.applescript"
+      },
+      {
+        "from": "resources/music-write.applescript",
+        "to": "music-write.applescript"
       }
     ],
     "mac": {
@@ -60,7 +68,7 @@
       "identity": null,
       "icon": "build/icon.png",
       "extendInfo": {
-        "NSAppleEventsUsageDescription": "Music Title Normalizer reads your Music library to prepare a local cleanup preview. It does not change your library in this version."
+        "NSAppleEventsUsageDescription": "Music Title Normalizer reads your Music library and changes only the song and album names that you explicitly approve. It keeps private local history so those changes can be restored."
       }
     }
   }

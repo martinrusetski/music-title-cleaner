@@ -1,6 +1,6 @@
 # Music Title Normalizer
 
-A local macOS utility that scans Apple Music metadata and prepares a careful, read-only preview of removable edition labels. V1 never writes to the Music library.
+A local macOS utility that scans Apple Music metadata, previews removable edition labels, and applies checked Ready or manually reviewed changes with private local restore history.
 
 ## V1
 
@@ -8,11 +8,16 @@ A local macOS utility that scans Apple Music metadata and prepares a careful, re
 - Automatic preview rules for exact terminal edition, mastering, anniversary, reissue, collector, bonus-track, and Extended Version labels, including tested compound forms
 - Partial mastering cleanup that preserves meaningful mix, edit, demo, live, attribution, and other version text in the same qualifier
 - Actionable review proposals for unrecognized mixed labels, while rows without any proposed change stay out of the table
+- Checked Review needed proposals can be explicitly approved in the final Review & Apply confirmation; collision and album-safety blockers cannot be overridden
 - Album and title collision checks plus incomplete-album safeguards
 - Dense virtualized review table with sortable and resizable columns, filtering, search, mouse and keyboard range selection, right-click batch checking, and inline explanations
 - Private local snapshots in the app's Application Support directory with restrictive permissions
 - UTF-8 CSV preview export without media paths
-- No Apply, History, writer, or background cleanup
+- A serial writer for checked selectable tracks, with fresh library, identity, album-integrity, and same-name checks before the batch and each field write
+- Conditional title and album setters that verify the current value before writing and read the result back afterward
+- Durable private SQLite history written before each Apple Music command, with interrupted-operation recovery
+- A separate History window with guarded track-level restore; values changed after cleanup are never overwritten automatically, and incomplete album renames remain recoverable
+- No background cleanup or automatic Music launch
 
 The product decisions and safety model are documented in [PLAN.md](PLAN.md). Apple integration evidence and its limits are in [docs/apple-music-research.md](docs/apple-music-research.md).
 
@@ -32,7 +37,7 @@ Build the local Apple Silicon app:
 npm run build
 ```
 
-The packaged app is written to `dist/mac-arm64/Music Title Normalizer.app`. This local V1 uses an ad-hoc signature instead of a distribution certificate; stable distribution signing is required before a future metadata writer is shipped.
+The packaged app is written to `dist/mac-arm64/Music Title Normalizer.app`. This local V1 uses an ad-hoc signature instead of a distribution certificate. Do not distribute the writer until it has a stable signing identity and the controlled live Music pilot has passed.
 
 Run the synthetic large-library benchmark:
 

@@ -70,7 +70,7 @@ export function SettingsSheet({ open, value, onClose, onApply }: Props) {
 
         <div className="settings-section review-rules">
           <h3>Still flagged for review</h3>
-          <p>Unrecognized mixed labels show a tentative deletion. Concrete album, title, grouping, or custom-sort conflicts also need review.</p>
+          <p>Unrecognized mixed labels show a tentative deletion. Concrete album, title, or grouping conflicts also need review.</p>
         </div>
 
         <footer>

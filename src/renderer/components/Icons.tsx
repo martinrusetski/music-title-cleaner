@@ -49,3 +49,11 @@ export function MinusIcon(props: IconProps) {
 export function ExportIcon(props: IconProps) {
   return <svg {...base} {...props}><path d="M12 3v12m0 0 4-4m-4 4-4-4" /><path d="M5 15v5h14v-5" /></svg>;
 }
+
+export function HistoryIcon(props: IconProps) {
+  return <svg {...base} {...props}><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg>;
+}
+
+export function ApplyIcon(props: IconProps) {
+  return <svg {...base} {...props}><path d="M5 12.5 9.2 17 19 7" /></svg>;
+}

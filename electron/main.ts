@@ -7,11 +7,74 @@ import {
   isMusicRunning,
   MusicNotRunningError,
   openMusic,
+  scanMusicSafetyState,
   scanMusicLibrary,
 } from "../src/music/appleMusicAdapter.js";
+import { readMusicTrack, writeMusicFieldIfCurrent } from "../src/music/appleMusicWriter.js";
+import { HistoryStore } from "../src/history/historyStore.js";
+import { WriterService } from "../src/writer/writerService.js";
+import type { ApplyRequest } from "../src/shared/history.js";
 import type { MusicScan } from "../src/music/types.js";
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
+let historyWindow: BrowserWindow | null = null;
+let historyStore: HistoryStore;
+let writerService: WriterService;
+let quitAfterCurrentField = false;
+let allowQuit = false;
+
+function isApplyRequest(value: unknown): value is ApplyRequest {
+  if (!value || typeof value !== "object") return false;
+  const request = value as { libraryId?: unknown; tracks?: unknown };
+  if (typeof request.libraryId !== "string" || !Array.isArray(request.tracks) || request.tracks.length > 10_000) return false;
+  const isChange = (change: unknown) => {
+    if (change === undefined) return true;
+    if (!change || typeof change !== "object") return false;
+    const candidate = change as Record<string, unknown>;
+    return typeof candidate.original === "string" &&
+      typeof candidate.intended === "string" &&
+      (candidate.approval === undefined || candidate.approval === "automatic" || candidate.approval === "manual");
+  };
+  return request.tracks.every((track) => {
+    if (!track || typeof track !== "object") return false;
+    const candidate = track as Record<string, unknown>;
+    return typeof candidate.persistentId === "string" &&
+      typeof candidate.artist === "string" &&
+      typeof candidate.albumArtist === "string" &&
+      typeof candidate.albumGroupId === "string" &&
+      typeof candidate.currentTitle === "string" &&
+      typeof candidate.currentAlbum === "string" &&
+      isChange(candidate.title) &&
+      isChange(candidate.album);
+  });
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on("second-instance", () => {
+  const window = BrowserWindow.getAllWindows()[0];
+  if (window) {
+    if (window.isMinimized()) window.restore();
+    window.show();
+    window.focus();
+  }
+});
+
+function finishDeferredQuit(): void {
+  if (!quitAfterCurrentField) return;
+  allowQuit = true;
+  app.quit();
+}
+
+function loadWindow(window: BrowserWindow, route?: "history"): void {
+  const developmentUrl = process.env.VITE_DEV_SERVER_URL;
+  if (developmentUrl) {
+    const url = new URL(developmentUrl);
+    if (route) url.searchParams.set("window", route);
+    void window.loadURL(url.toString());
+  } else {
+    void window.loadFile(path.join(moduleDirectory, "../../dist/index.html"), route ? { query: { window: route } } : undefined);
+  }
+}
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -33,12 +96,35 @@ function createWindow(): void {
   });
 
   window.once("ready-to-show", () => window.show());
-  const developmentUrl = process.env.VITE_DEV_SERVER_URL;
-  if (developmentUrl) {
-    void window.loadURL(developmentUrl);
-  } else {
-    void window.loadFile(path.join(moduleDirectory, "../../dist/index.html"));
+  loadWindow(window);
+}
+
+function openHistoryWindow(): void {
+  if (historyWindow && !historyWindow.isDestroyed()) {
+    historyWindow.show();
+    historyWindow.focus();
+    return;
   }
+  historyWindow = new BrowserWindow({
+    width: 1320,
+    height: 780,
+    minWidth: 940,
+    minHeight: 560,
+    title: "History",
+    titleBarStyle: "hiddenInset",
+    trafficLightPosition: { x: 18, y: 17 },
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#1c1c1e" : "#f5f5f7",
+    show: false,
+    webPreferences: {
+      preload: path.join(moduleDirectory, "preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  historyWindow.once("ready-to-show", () => historyWindow?.show());
+  historyWindow.on("closed", () => { historyWindow = null; });
+  loadWindow(historyWindow, "history");
 }
 
 async function savePrivateSnapshot(scan: MusicScan): Promise<void> {
@@ -52,6 +138,17 @@ async function savePrivateSnapshot(scan: MusicScan): Promise<void> {
 }
 
 app.whenReady().then(() => {
+  historyStore = new HistoryStore(path.join(app.getPath("userData"), "History"));
+  historyStore.recoverInterrupted();
+  writerService = new WriterService(historyStore, {
+    readSafetyState: scanMusicSafetyState,
+    readTrack: readMusicTrack,
+    writeIfCurrent: writeMusicFieldIfCurrent,
+  }, (progress) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.webContents.isDestroyed()) window.webContents.send("writer:progress", progress);
+    }
+  });
   ipcMain.handle("music:is-running", () => isMusicRunning());
   ipcMain.handle("music:open", () => openMusic());
   ipcMain.handle("music:scan", async (event) => {
@@ -83,11 +180,63 @@ app.whenReady().then(() => {
     await writeFile(result.filePath, `\uFEFF${csv}`, "utf8");
     return { ok: true as const, filePath: result.filePath };
   });
+  ipcMain.handle("writer:apply", async (_event, request: unknown) => {
+    if (!isApplyRequest(request)) return { ok: false as const, code: "preflight-failed" as const, message: "The Apply request was invalid." };
+    const result = await writerService.apply(request);
+    finishDeferredQuit();
+    return result;
+  });
+  ipcMain.handle("history:open", () => openHistoryWindow());
+  ipcMain.handle("history:list", () => historyStore.list());
+  ipcMain.handle("history:preview-restore", (_event, batchId: unknown, operationIds?: unknown) => {
+    if (typeof batchId !== "string" || (operationIds !== undefined && (!Array.isArray(operationIds) || operationIds.some((id) => typeof id !== "string")))) {
+      return { ok: false as const, message: "The restore request was invalid." };
+    }
+    return writerService.previewRestore(batchId, operationIds as string[] | undefined);
+  });
+  ipcMain.handle("history:restore", async (_event, batchId: unknown, operationIds: unknown) => {
+    if (typeof batchId !== "string" || !Array.isArray(operationIds) || operationIds.some((id) => typeof id !== "string")) {
+      return { ok: false as const, code: "preflight-failed" as const, message: "The restore request was invalid." };
+    }
+    const result = await writerService.restore(batchId, operationIds as string[]);
+    finishDeferredQuit();
+    return result;
+  });
+  ipcMain.handle("history:forget", (_event, batchId: unknown) => {
+    if (typeof batchId !== "string") return { ok: false as const, message: "The history request was invalid." };
+    try {
+      const forgotten = historyStore.forget(batchId);
+      return forgotten ? { ok: true as const } : { ok: false as const, message: "This history record no longer exists." };
+    } catch (error) {
+      return { ok: false as const, message: error instanceof Error ? error.message : "This history record cannot be forgotten." };
+    }
+  });
 
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
+
+app.on("before-quit", (event) => {
+  if (allowQuit || !writerService?.isBusy()) return;
+  event.preventDefault();
+  const choice = dialog.showMessageBoxSync({
+    type: "warning",
+    title: "Changes are still being written",
+    message: "Music Title Normalizer is finishing the current field.",
+    detail: "Keep the app open, or stop safely after the current field and quit.",
+    buttons: ["Keep Working", "Stop After Current Field and Quit"],
+    defaultId: 0,
+    cancelId: 0,
+  });
+  if (choice === 1) {
+    quitAfterCurrentField = true;
+    writerService.requestStopAfterCurrent();
+  } else if (BrowserWindow.getAllWindows().length === 0) {
+    createWindow();
+  }
+});
+app.on("will-quit", () => historyStore?.close());
 
 app.on("window-all-closed", () => app.quit());

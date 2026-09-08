@@ -395,7 +395,7 @@ export function ReviewTable({
                   <span className="selection-cell">
                     <input
                       type="checkbox"
-                      aria-label={`Include ${row.originalSong} in export`}
+                      aria-label={`Select ${row.originalSong}`}
                       checked={isChecked}
                       disabled={!row.selectionEnabled}
                       onPointerDown={(event) => event.stopPropagation()}

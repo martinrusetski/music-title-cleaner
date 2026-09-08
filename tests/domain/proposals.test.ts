@@ -32,14 +32,13 @@ function track(
 const validated = new Set(["subscription"] as const);
 
 describe("buildProposalRows", () => {
-  it("flags a custom sort value that disagrees with the proposed name", () => {
+  it("does not block a title change because of a separate custom sort value", () => {
     const rows = buildProposalRows(
       [track("a", "Song (Deluxe)", "Album", "g", { customSortTitle: "Song Deluxe" })],
       { validatedCandidateClasses: validated },
     );
-    expect(rows[0]).toMatchObject({ status: "review_needed", selectable: false });
-    expect(rows[0]?.title).toMatchObject({ status: "blocked" });
-    expect(rows[0]?.reasons.join(" ")).toContain("custom song sort");
+    expect(rows[0]).toMatchObject({ status: "ready", selectable: true });
+    expect(rows[0]?.title).toMatchObject({ status: "ready", proposed: "Song" });
   });
 
   it("does not treat Music's mirrored sort values as custom overrides", () => {
@@ -141,7 +140,7 @@ describe("buildProposalRows", () => {
     expect(ready?.selectable).toBe(true);
   });
 
-  it("blocks album cleanup when grouping evidence is ambiguous", () => {
+  it("allows album cleanup when track-count metadata is incomplete", () => {
     const [row] = buildProposalRows(
       [
         track("a", "Song", "Record (Expanded)", "g", {
@@ -150,8 +149,8 @@ describe("buildProposalRows", () => {
       ],
       { validatedCandidateClasses: validated },
     );
-    expect(row.album.status).toBe("blocked");
-    expect(row.status).toBe("review_needed");
+    expect(row.album.status).toBe("ready");
+    expect(row.status).toBe("ready");
   });
 
   it("blocks an inconsistent partial album rename inside one group", () => {

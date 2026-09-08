@@ -1,8 +1,11 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { MusicScan, ScanProgress } from "../music/types";
+import type { ApplyResult, WriterProgress } from "../shared/history";
 import { serializePreviewCsv, toReviewRow, type ProposalRow } from "./proposals";
+import { buildApplyPlan, type ApplyPlan } from "./applyPlan";
 import { clearVisiblePreviewSelection, selectReadyForPreview, setPreviewSelection } from "./previewSelection";
-import { ExportIcon, RefreshIcon, SearchIcon, SettingsIcon } from "./components/Icons";
+import { ApplyIcon, ExportIcon, HistoryIcon, RefreshIcon, SearchIcon, SettingsIcon } from "./components/Icons";
+import { ApplySheet } from "./components/ApplySheet";
 import { ReviewTable } from "./components/ReviewTable";
 import { SettingsSheet } from "./components/SettingsSheet";
 import { DEFAULT_SETTINGS, type PreviewSettings, type ReviewRow } from "./viewTypes";
@@ -53,10 +56,16 @@ export default function App() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [showSelectedOnly, setShowSelectedOnly] = useState(false);
   const [notice, setNotice] = useState("");
+  const [applyPlan, setApplyPlan] = useState<ApplyPlan | null>(null);
+  const [applying, setApplying] = useState(false);
+  const [writerProgress, setWriterProgress] = useState<WriterProgress | null>(null);
+  const [applyResult, setApplyResult] = useState<ApplyResult | null>(null);
+  const [needsRescan, setNeedsRescan] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const deferredSearch = useDeferredValue(search.trim().toLocaleLowerCase("en-US"));
 
   useEffect(() => window.musicNormalizer.onScanProgress(setProgress), []);
+  useEffect(() => window.musicNormalizer.onWriterProgress(setWriterProgress), []);
   useEffect(() => {
     if (!scan) return;
     const worker = new Worker(new URL("./proposalWorker.ts", import.meta.url), { type: "module" });
@@ -144,6 +153,9 @@ export default function App() {
     setHighlighted(new Set());
     setShowSelectedOnly(false);
     setExpanded(new Set());
+    setApplyPlan(null);
+    setApplyResult(null);
+    setNeedsRescan(false);
     setProgress({ stage: "connecting", completed: 0, total: 0 });
     const result = await window.musicNormalizer.scan();
     if (!result.ok) {
@@ -206,12 +218,35 @@ export default function App() {
     setNotice("Preview updated. Selection was cleared for a fresh review.");
   };
 
+  const reviewApply = () => {
+    if (!scan) return;
+    setApplyResult(null);
+    setWriterProgress(null);
+    setApplyPlan(buildApplyPlan(scan.libraryId, proposals, selected));
+  };
+
+  const applyChanges = async () => {
+    if (!applyPlan) return;
+    setApplying(true);
+    setError("");
+    setWriterProgress(null);
+    const result = await window.musicNormalizer.apply(applyPlan.request);
+    setApplying(false);
+    setApplyResult(result);
+    if (result.ok) {
+      setNeedsRescan(true);
+      setSelected(new Set());
+      setNotice(result.batch.status === "completed" ? "Changes were confirmed and saved in History." : "The batch finished with items that need attention. Open History for details.");
+    }
+  };
+
   return (
     <div className="app">
       <header className="titlebar">
         <div className="drag-region" />
         <div className="window-title">Music Title Normalizer</div>
         <div className="title-actions">
+          <button className="icon-button" aria-label="History" title="History" onClick={() => window.musicNormalizer.openHistory()}><HistoryIcon /></button>
           <button className="icon-button" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}><SettingsIcon /></button>
           <button className="button scan-button" disabled={state === "scanning"} onClick={startScan}><RefreshIcon />{scan ? "Scan Again" : "Scan Library"}</button>
         </div>
@@ -223,7 +258,7 @@ export default function App() {
           <h1>{STAGE_LABELS[progress.stage]}</h1>
           <p>{progress.total ? `${progress.completed.toLocaleString()} of ${progress.total.toLocaleString()} songs` : "Checking access to your library…"}</p>
           <progress max={progress.total || 1} value={progress.completed} />
-          <small>Music Title Normalizer is only reading. Nothing is being changed.</small>
+          <small>This scan only reads Music. It does not change anything.</small>
         </main>
       ) : state !== "ready" ? (
         <><EmptyState state={state} error={error} onScan={startScan} onOpenMusic={openMusic} />{notice && <div className="toast" role="status">{notice}</div>}</>
@@ -259,10 +294,11 @@ export default function App() {
           />
 
           <footer className="app-footer">
-            <div><strong>{selected.size.toLocaleString()} tracks checked</strong>{hiddenSelected ? <span> · {hiddenSelected.toLocaleString()} hidden</span> : null}<span className="safe-note">Checks control preview export only. Nothing has been changed.</span></div>
+            <div><strong>{selected.size.toLocaleString()} tracks checked</strong>{hiddenSelected ? <span> · {hiddenSelected.toLocaleString()} hidden</span> : null}<span className="safe-note">Every checked song with a displayed change goes to Review &amp; Apply. Final library safety checks still run.</span></div>
             <div className="footer-actions">
               {selected.size > 0 && <button className="button" aria-pressed={showSelectedOnly} onClick={() => { setFilter("all"); setSearch(""); setShowSelectedOnly((current) => !current); }}>{showSelectedOnly ? "Show All" : "Show Checked"}</button>}
-              <button className="button primary" disabled={searched.rows.length === 0 && selected.size === 0} onClick={exportPreview}><ExportIcon />Export Preview</button>
+              <button className="button" disabled={searched.rows.length === 0 && selected.size === 0} onClick={exportPreview}><ExportIcon />Export Preview</button>
+              <button className="button primary" disabled={selected.size === 0 || needsRescan} onClick={reviewApply}><ApplyIcon />{needsRescan ? "Scan Again to Apply" : "Review & Apply"}</button>
             </div>
           </footer>
         </main>
@@ -270,6 +306,7 @@ export default function App() {
 
       {notice && state === "ready" && <div className="toast" role="status">{notice}</div>}
       <SettingsSheet open={settingsOpen} value={settings} onClose={() => setSettingsOpen(false)} onApply={updateSettings} />
+      <ApplySheet plan={applyPlan} applying={applying} progress={writerProgress} result={applyResult} onClose={() => { if (!applying) setApplyPlan(null); }} onApply={applyChanges} />
     </div>
   );
 }

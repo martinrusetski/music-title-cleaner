@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { MusicCapability, MusicScan, MusicTrackRecord, ScanProgress } from "./types.js";
+import type { SafetyScan, SafetyTrackRecord } from "../shared/history.js";
 
 const execFileAsync = promisify(execFile);
 const packagedResources = (process as NodeJS.Process & { defaultApp?: boolean; resourcesPath?: string }).resourcesPath;
@@ -183,7 +184,6 @@ export async function scanMusicLibrary(
   }
   const fieldNames = [
     "persistentId",
-    "databaseId",
     "name",
     "album",
     "artist",
@@ -247,7 +247,7 @@ export async function scanMusicLibrary(
     const persistentId = nullableText(getColumn("persistentId")[index], "persistent ID");
     return {
       persistentId,
-      databaseId: nullableText(getColumn("databaseId")[index], "database ID"),
+      databaseId: null,
       name: nullableText(getColumn("name")[index], "name"),
       album: nullableText(getColumn("album")[index], "album"),
       artist: nullableText(getColumn("artist")[index], "artist"),
@@ -298,4 +298,46 @@ export async function scanMusicLibrary(
     scannedAt: new Date().toISOString(),
     tracks: uniqueRows,
   };
+}
+
+/** A compact fresh read used only by the writer's final identity and collision gate. */
+export async function scanMusicSafetyState(): Promise<SafetyScan> {
+  const before = await readCapability();
+  const fieldNames = ["persistentId", "name", "album", "artist", "albumArtist"] as const;
+  const columns = new Map<(typeof fieldNames)[number], OsaScalar[]>();
+  for (const fieldName of fieldNames) {
+    const column = await readColumn(fieldName);
+    if (column.length !== before.count) {
+      throw new Error(`Music returned ${column.length} ${fieldName} values for the expected ${before.count}.`);
+    }
+    columns.set(fieldName, column);
+  }
+  const [after, afterPersistentIds] = await Promise.all([readCapability(), readColumn("persistentId")]);
+  if (before.libraryId !== after.libraryId || before.count !== after.count || !columnsMatch(getColumnBefore(columns, "persistentId"), afterPersistentIds)) {
+    throw new Error("The Music library changed during the final safety check.");
+  }
+  const getColumn = (fieldName: (typeof fieldNames)[number]) => columns.get(fieldName)!;
+  const tracks: SafetyTrackRecord[] = [];
+  const seen = new Set<string>();
+  for (let index = 0; index < before.count; index += 1) {
+    const persistentId = nullableText(getColumn("persistentId")[index], "persistent ID");
+    if (!persistentId) throw new Error("A track had no persistent ID during the final safety check.");
+    if (seen.has(persistentId)) throw new Error("Music returned a duplicate persistent ID during the final safety check.");
+    seen.add(persistentId);
+    tracks.push({
+      persistentId,
+      libraryIndex: index + 1,
+      name: nullableText(getColumn("name")[index], "name") ?? "",
+      album: nullableText(getColumn("album")[index], "album") ?? "",
+      artist: nullableText(getColumn("artist")[index], "artist") ?? "",
+      albumArtist: nullableText(getColumn("albumArtist")[index], "album artist") ?? "",
+    });
+  }
+  return { libraryId: before.libraryId, tracks };
+}
+
+function getColumnBefore<Key extends string>(columns: Map<Key, OsaScalar[]>, key: Key): OsaScalar[] {
+  const value = columns.get(key);
+  if (!value) throw new Error(`Music did not return the ${key} column.`);
+  return value;
 }
