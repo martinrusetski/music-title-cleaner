@@ -1,6 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { deletedSuffixParts } from "../changeDisplay";
+import { deletedChangeParts } from "../changeDisplay";
 import { resizeColumnWidth, rowRangeIds } from "../tableInteractions";
 import { CheckIcon, ChevronIcon, MinusIcon, WarningIcon } from "./Icons";
 import type { ReviewRow } from "../viewTypes";
@@ -104,11 +104,11 @@ function ColumnHeader({
 
 function ChangedValue({ original, proposed }: { original: string; proposed?: string }) {
   if (!proposed || proposed === original) return <span className="cell-value" title={original}>{original || "Untitled"}</span>;
-  const deletion = deletedSuffixParts(original, proposed);
+  const deletion = deletedChangeParts(original, proposed);
   if (deletion) {
     return (
       <span className="change-value" title={`${original} → ${proposed}`}>
-        <span>{deletion.retained || "Untitled"}</span><s>{deletion.deleted}</s>
+        <span>{deletion.before}</span><s>{deletion.deleted}</s><span>{deletion.after}</span>
       </span>
     );
   }

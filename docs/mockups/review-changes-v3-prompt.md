@@ -9,7 +9,7 @@ This remains the visual direction, not the behavioral specification. Decisions c
 - The arbitrary row index is replaced by an optional Track column.
 - Shared-qualifier transfers are a later feature and do not appear in V1.
 - The preview-only build shows Export Preview as its primary action. It has no Apply or History controls.
-- Exact terminal Remaster, Anniversary, Reissue, Collector's Edition and Bonus Track labels are Ready when no concrete conflict blocks them. Mixed labels still need review.
+- Exact terminal edition, mastering and Extended Version labels are Ready when no concrete conflict blocks them. Recognized mastering fragments can be removed from a larger meaningful qualifier. Other mixed labels show a tentative deletion and still need review.
 
 Keep the original prompt below unchanged so the PNG retains an honest generation record.
 

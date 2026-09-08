@@ -57,14 +57,15 @@ export type AutomaticRule =
   | "anniversary"
   | "reissue"
   | "collectors_edition"
-  | "bonus_track";
+  | "bonus_track"
+  | "extended_version";
 
 export type NormalizationDisposition = "unchanged" | "automatic" | "review";
 
 export interface RemovedQualifier {
   original: string;
   delimiter: "parentheses" | "brackets" | "spaced_dash";
-  rule: AutomaticRule;
+  rules: AutomaticRule[];
 }
 
 export interface NormalizationResult {

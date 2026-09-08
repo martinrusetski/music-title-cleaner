@@ -21,7 +21,7 @@ describe("normalizeMusicName", () => {
     );
     expect(result.disposition).toBe("automatic");
     expect(result.proposed).toBe("Álbum  (Demo)");
-    expect(result.removedQualifiers.map((item) => item.rule)).toEqual([
+    expect(result.removedQualifiers.flatMap((item) => item.rules)).toEqual([
       "deluxe",
       "expanded",
     ]);
@@ -55,10 +55,78 @@ describe("normalizeMusicName", () => {
   });
 
   it.each([
-    "Song (Live / 2011 Remaster)",
-    "Song (Live + Deluxe Edition)",
-    "Song ((Deluxe Edition))",
-  ])("sends mixed or nested terminal syntax to review without changing it: %s", (input) => {
+    ["Song (Extended Version)", "Song"],
+    ["Album\u00a0(2026 Deluxe Edition)", "Album"],
+    ["Album (50th Anniversary Deluxe Edition)", "Album"],
+    ["Song (2023 Remastered Version)", "Song"],
+    ["Album (40th Anniversary Edition)", "Album"],
+    ["Album (Remastered Deluxe Box Set)", "Album"],
+    ["Song [2011 Remastered Version]", "Song"],
+    ["Album (20th Anniversary Remaster)", "Album"],
+    ["Song (2007 Digital Remaster)", "Song"],
+    ["Album (40th Anniversary / Super Deluxe)", "Album"],
+    ["Song (2016 Remastered Version)", "Song"],
+    ["Song (1998 Digital Remaster)", "Song"],
+    ["Album (30th Anniversary Reissue)", "Album"],
+    ["Album (30th Anniversary Re:Masters)", "Album"],
+    ["Album (Deluxe Expanded Edition)", "Album"],
+    ["Song (2017 Remaster Audio; Remastered)", "Song"],
+    ["Album (Anniversary Super Deluxe)", "Album"],
+    ["Album (Remastered and Expanded)", "Album"],
+    ["Song (1989 Digital Remaster)", "Song"],
+  ])("automatically removes the complete qualifier bundle from %s", (input, expected) => {
+    expect(normalizeMusicName(input)).toMatchObject({
+      disposition: "automatic",
+      proposed: expected,
+    });
+  });
+
+  it.each([
+    ["Song (Extended Dance Mix, 2018 Remastered Version)", "Song (Extended Dance Mix)"],
+    ["Song (Dub / Acapella, 2018 Remastered Version)", "Song (Dub / Acapella)"],
+    ["Song (Vinyl Album Edit, 2018 Remastered Version)", "Song (Vinyl Album Edit)"],
+    ["Song (Non-Album Track Remastered)", "Song (Non-Album Track)"],
+    ["Song (Alternate Single Mix; 2010 Remaster)", "Song (Alternate Single Mix)"],
+    ["Song (Elton John Vs. PNAU / Remastered)", "Song (Elton John Vs. PNAU)"],
+    ["Song (Live at Long Beach Arena, 1984 Remastered)", "Song (Live at Long Beach Arena)"],
+    ["Song (Live/1975 - 2025 Remaster)", "Song (Live/1975)"],
+    ["Song (Demo Version - 2022 Remaster)", "Song (Demo Version)"],
+    ["Song (2002 Remastered / Edit)", "Song (Edit)"],
+  ])("removes only the mastering fragment from %s", (input, expected) => {
+    expect(normalizeMusicName(input)).toMatchObject({
+      disposition: "automatic",
+      proposed: expected,
+    });
+  });
+
+  it("proposes removing a complete unrecognized mixed block but keeps it in review", () => {
+    expect(normalizeMusicName("Song (XX Anniversary RemiXX)")).toMatchObject({
+      disposition: "review",
+      proposed: "Song",
+      reason: "A supported cleanup label shares a qualifier with other text.",
+    });
+  });
+
+  it.each([
+    "Song (Extended Mix)",
+    "Song (Extended Dance Mix)",
+    "Song (Live at Long Beach Arena, 1984)",
+  ])("does not broaden the new rules into meaningful text: %s", (input) => {
+    expect(normalizeMusicName(input)).toMatchObject({
+      disposition: "unchanged",
+      proposed: input,
+    });
+  });
+
+  it("offers a tentative whole-block deletion for an unsupported mixed separator", () => {
+    expect(normalizeMusicName("Song (Live + Deluxe Edition)")).toMatchObject({
+      disposition: "review",
+      proposed: "Song",
+    });
+  });
+
+  it("leaves nested terminal syntax unchanged for review", () => {
+    const input = "Song ((Deluxe Edition))";
     expect(normalizeMusicName(input)).toMatchObject({
       disposition: "review",
       proposed: input,

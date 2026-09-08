@@ -12,35 +12,134 @@ type Suffix = {
 };
 
 type QualifierClassification =
-  | { kind: "automatic"; rule: AutomaticRule }
+  | {
+      kind: "automatic";
+      rules: AutomaticRule[];
+      retainedContent?: string;
+      removedContent?: string;
+    }
   | { kind: "mixed" }
   | { kind: "unknown" };
 
-const AUTO_PATTERNS: ReadonlyArray<[AutomaticRule, RegExp]> = [
-  ["super_deluxe", /^super\s+deluxe(?:\s+(?:edition|version))?$/iu],
-  ["deluxe", /^deluxe(?:\s+(?:edition|version))?$/iu],
-  ["expanded", /^expanded(?:\s+(?:edition|version))?$/iu],
-  ["remaster", /^(?:(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?|remaster(?:ed)?\s+edition)$/iu],
-  ["anniversary", /^(?:(?:\d+)(?:st|nd|rd|th)\s+)?anniversary(?:\s+(?:edition|version))?$/iu],
-  ["reissue", /^(?:\d{4}\s+)?reissue(?:\s+(?:edition|version))?$/iu],
-  ["collectors_edition", /^collector(?:'|\u2019)?s?\s+edition$/iu],
-  ["bonus_track", /^bonus\s+tracks?(?:\s+(?:edition|version))?$/iu],
+type AutomaticPattern = {
+  rules: AutomaticRule[];
+  pattern: RegExp;
+};
+
+const YEAR = String.raw`\d{4}`;
+const ORDINAL = String.raw`\d+(?:st|nd|rd|th)`;
+const MASTERING = String.raw`(?:(?:${YEAR}\s+)?(?:digital\s+)?remaster(?:ed)?(?:\s+(?:version|audio|${YEAR}))?|re:masters?)`;
+
+const AUTO_PATTERNS: ReadonlyArray<AutomaticPattern> = [
+  {
+    rules: ["remaster"],
+    pattern: new RegExp(`^${MASTERING}\\s*;\\s*${MASTERING}$`, "iu"),
+  },
+  {
+    rules: ["anniversary", "super_deluxe"],
+    pattern: new RegExp(`^(?:${ORDINAL}\\s+)?anniversary(?:\\s*\\/\\s*|\\s+)super\\s+deluxe(?:\\s+(?:edition|version))?$`, "iu"),
+  },
+  {
+    rules: ["anniversary", "deluxe"],
+    pattern: new RegExp(`^(?:${ORDINAL}\\s+)?anniversary\\s+deluxe(?:\\s+(?:edition|version))?$`, "iu"),
+  },
+  {
+    rules: ["anniversary", "reissue"],
+    pattern: new RegExp(`^(?:${ORDINAL}\\s+)?anniversary\\s+reissue(?:\\s+(?:edition|version))?$`, "iu"),
+  },
+  {
+    rules: ["anniversary", "remaster"],
+    pattern: new RegExp(`^(?:${ORDINAL}\\s+)?anniversary\\s+${MASTERING}$`, "iu"),
+  },
+  {
+    rules: ["remaster", "deluxe"],
+    pattern: new RegExp(`^${MASTERING}\\s+deluxe\\s+box\\s+set$`, "iu"),
+  },
+  {
+    rules: ["deluxe", "expanded"],
+    pattern: /^deluxe\s+expanded(?:\s+(?:edition|version))?$/iu,
+  },
+  {
+    rules: ["remaster", "expanded"],
+    pattern: new RegExp(`^${MASTERING}\\s+(?:and|&)\\s+expanded(?:\\s+(?:edition|version))?$`, "iu"),
+  },
+  { rules: ["super_deluxe"], pattern: new RegExp(`^(?:${YEAR}\\s+)?super\\s+deluxe(?:\\s+(?:edition|version))?$`, "iu") },
+  { rules: ["deluxe"], pattern: new RegExp(`^(?:${YEAR}\\s+)?deluxe(?:\\s+(?:edition|version))?$`, "iu") },
+  { rules: ["expanded"], pattern: new RegExp(`^(?:${YEAR}\\s+)?expanded(?:\\s+(?:edition|version))?$`, "iu") },
+  { rules: ["remaster"], pattern: new RegExp(`^${MASTERING}$`, "iu") },
+  { rules: ["anniversary"], pattern: new RegExp(`^(?:${ORDINAL}\\s+)?anniversary(?:\\s+(?:edition|version))?$`, "iu") },
+  { rules: ["reissue"], pattern: new RegExp(`^(?:${YEAR}\\s+)?reissue(?:\\s+(?:edition|version))?$`, "iu") },
+  { rules: ["collectors_edition"], pattern: /^collector(?:'|\u2019)?s?\s+edition$/iu },
+  { rules: ["bonus_track"], pattern: /^bonus\s+tracks?(?:\s+(?:edition|version))?$/iu },
+  { rules: ["extended_version"], pattern: /^extended\s+version$/iu },
 ];
 
-const SUPPORTED_TOKEN = /\b(?:super\s+deluxe|deluxe|expanded|remaster(?:ed)?|anniversary|reissue|collector(?:'|\u2019)?s?|bonus\s+tracks?)\b/iu;
+const SUPPORTED_TOKEN = /\b(?:super\s+deluxe|deluxe|expanded|remaster(?:ed)?|re:masters?|anniversary|reissue|collector(?:'|\u2019)?s?|bonus\s+tracks?|extended\s+version)\b/iu;
+const MASTERING_FRAGMENT = new RegExp(MASTERING, "iu");
 
 function normalizeQualifier(value: string): string {
   return value.normalize("NFKC").trim().replace(/\s+/gu, " ");
 }
 
-function classifyQualifier(value: string): QualifierClassification {
+function mentionedRules(value: string): AutomaticRule[] {
+  const rules: AutomaticRule[] = [];
+  if (/\bsuper\s+deluxe\b/iu.test(value)) rules.push("super_deluxe");
+  else if (/\bdeluxe\b/iu.test(value)) rules.push("deluxe");
+  if (/\bexpanded\b/iu.test(value)) rules.push("expanded");
+  if (/\b(?:remaster(?:ed)?|re:masters?)\b/iu.test(value)) rules.push("remaster");
+  if (/\banniversary\b/iu.test(value)) rules.push("anniversary");
+  if (/\breissue\b/iu.test(value)) rules.push("reissue");
+  if (/\bcollector(?:'|\u2019)?s?\b/iu.test(value)) rules.push("collectors_edition");
+  if (/\bbonus\s+tracks?\b/iu.test(value)) rules.push("bonus_track");
+  if (/\bextended\s+version\b/iu.test(value)) rules.push("extended_version");
+  return rules;
+}
+
+function trimFragmentBoundary(value: string, side: "start" | "end"): string {
+  return side === "start"
+    ? value.replace(/^\s*(?:[,;]|\/|-)\s*/u, "").replace(/^\s+/u, "")
+    : value.replace(/\s*(?:[,;]|\/|-)\s*$/u, "").replace(/\s+$/u, "");
+}
+
+function removeMasteringFragment(value: string): { retained: string; removed: string } | null {
+  const match = MASTERING_FRAGMENT.exec(value);
+  if (!match || match.index === undefined) return null;
+  const before = value.slice(0, match.index);
+  const after = value.slice(match.index + match[0].length);
+  if (before.trim() && after.trim()) return null;
+
+  const retained = before.trim()
+    ? trimFragmentBoundary(before, "end")
+    : trimFragmentBoundary(after, "start");
+  return retained.trim() ? { retained, removed: match[0] } : null;
+}
+
+function classifyQualifier(
+  value: string,
+  enabledAutomaticRules: ReadonlySet<AutomaticRule>,
+): QualifierClassification {
   const normalized = normalizeQualifier(value);
 
-  for (const [rule, pattern] of AUTO_PATTERNS) {
-    if (pattern.test(normalized)) return { kind: "automatic", rule };
+  for (const candidate of AUTO_PATTERNS) {
+    if (!candidate.pattern.test(normalized)) continue;
+    return candidate.rules.every((rule) => enabledAutomaticRules.has(rule))
+      ? { kind: "automatic", rules: candidate.rules }
+      : { kind: "unknown" };
   }
 
-  if (SUPPORTED_TOKEN.test(normalized)) {
+  if (enabledAutomaticRules.has("remaster")) {
+    const partial = removeMasteringFragment(value);
+    if (partial) {
+      return {
+        kind: "automatic",
+        rules: ["remaster"],
+        retainedContent: partial.retained,
+        removedContent: partial.removed,
+      };
+    }
+  }
+
+  if (mentionedRules(normalized).some((rule) => enabledAutomaticRules.has(rule))) {
     return { kind: "mixed" };
   }
 
@@ -101,10 +200,10 @@ function trimRedundantSeparatorWhitespace(value: string): string {
   return value.replace(/\s+$/u, "");
 }
 
-function ambiguousResult(original: string, reason: string): NormalizationResult {
+function reviewResult(original: string, proposed: string, reason: string): NormalizationResult {
   return {
     original,
-    proposed: original,
+    proposed,
     disposition: "review",
     reason,
     removedQualifiers: [],
@@ -126,6 +225,7 @@ export function normalizeMusicName(
     "reissue",
     "collectors_edition",
     "bonus_track",
+    "extended_version",
   ]),
 ): NormalizationResult {
   let remaining = original;
@@ -135,35 +235,34 @@ export function normalizeMusicName(
     const suffix = parseTerminalSuffix(remaining);
     if (!suffix) break;
 
-    const classification = classifyQualifier(suffix.content);
+    const classification = classifyQualifier(suffix.content, enabledAutomaticRules);
     if (suffix.ambiguous) {
       if (SUPPORTED_TOKEN.test(suffix.content)) {
-        return ambiguousResult(original, "Nested qualifier syntax needs review.");
+        return reviewResult(original, original, "Nested qualifier syntax needs review.");
       }
       break;
     }
 
     if (classification.kind === "mixed") {
-      return ambiguousResult(
+      const proposed = trimRedundantSeparatorWhitespace(remaining.slice(0, suffix.start));
+      return reviewResult(
         original,
+        proposed.trim() ? proposed : original,
         "A supported cleanup label shares a qualifier with other text.",
       );
     }
 
     if (classification.kind === "unknown") break;
-    if (
-      classification.kind === "automatic" &&
-      !enabledAutomaticRules.has(classification.rule)
-    ) {
-      break;
-    }
-
     removed.unshift({
-      original: suffix.content,
+      original: classification.removedContent ?? suffix.content,
       delimiter: suffix.delimiter,
-      rule: classification.rule,
+      rules: classification.rules,
     });
-    remaining = trimRedundantSeparatorWhitespace(remaining.slice(0, suffix.start));
+    remaining = classification.retainedContent === undefined
+      ? trimRedundantSeparatorWhitespace(remaining.slice(0, suffix.start))
+      : suffix.delimiter === "spaced_dash"
+        ? `${remaining.slice(0, suffix.start)} - ${classification.retainedContent}`
+        : `${remaining.slice(0, suffix.start + 1)}${classification.retainedContent}${remaining.slice(suffix.start + 1 + suffix.content.length)}`;
   }
 
   if (removed.length === 0) {
@@ -171,7 +270,7 @@ export function normalizeMusicName(
       original,
     );
     if (malformedTerminal) {
-      return ambiguousResult(original, "Unbalanced or unsupported qualifier syntax needs review.");
+      return reviewResult(original, original, "Unbalanced or unsupported qualifier syntax needs review.");
     }
 
     return {
@@ -184,7 +283,7 @@ export function normalizeMusicName(
   }
 
   if (remaining.trim().length === 0) {
-    return ambiguousResult(original, "Removing the qualifier would leave an empty name.");
+    return reviewResult(original, original, "Removing the qualifier would leave an empty name.");
   }
 
   return {

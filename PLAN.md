@@ -34,18 +34,23 @@ Repeatedly remove trailing blocks only when every removed block is fully underst
 | --- | --- | --- |
 | Album (Deluxe Edition) | Album | Suggest if no edition collision |
 | Album [Expanded Edition] | Album | Suggest if no edition collision |
+| Song (Extended Version) | Song | Suggest if no title collision |
+| Album (50th Anniversary Deluxe Edition) | Album | Treat the complete compound label as removable |
 | Song (2011 Remaster) | Song | Suggest if no title collision |
 | Song - Remastered 2020 | Song | Suggest if no title collision |
 | Song (Demo) (2011 Remaster) | Song (Demo) | Preserve Demo; suggest remaster removal |
+| Song (Extended Dance Mix, 2018 Remastered Version) | Song (Extended Dance Mix) | Remove only the mastering fragment |
+| Song (2002 Remastered / Edit) | Song (Edit) | Preserve the Edit label |
+| Song (XX Anniversary RemiXX) | Song, shown as a tentative deletion | Unrecognized mixed label needs review |
 | Song (Live at Wembley, 1986) | Unchanged | Preserve full performance information |
 | Song (Live / 2011 Remaster) | Unchanged initially | Mixed qualifier needs review |
 | Live / Deluxe / Remastered | Unchanged | Bare words may be actual titles |
 | Song (2023 Mix) | Unchanged | Mix can identify a different recording |
 | Album (25th Anniversary Edition) | Album | Suggest if no edition collision |
 
-Automatic vocabulary: Deluxe, Super Deluxe, Expanded, Remaster, Remastered, mastering-year forms, Anniversary, Reissue, Collector's Edition and Bonus Track, including the exact complete forms covered by the tested grammar. Do not remove generic `(Edition)` or `(Version)` qualifiers by themselves. A recognized label becomes automatic only when it occupies a complete terminal block. Mixed, nested, malformed, or unknown qualifiers stay unchanged and need review when they contain a supported cleanup label.
+Automatic vocabulary: Deluxe, Super Deluxe, Expanded, Remaster, Remastered, Digital Remaster, Re:Masters, mastering-year forms, Anniversary, Reissue, Collector's Edition, Bonus Track and the exact `Extended Version` label. Years and anniversary numbers are variable. Tested compound bundles such as `50th Anniversary Deluxe Edition`, `Remastered Deluxe Box Set`, `40th Anniversary / Super Deluxe`, `Deluxe Expanded Edition` and `Remastered and Expanded` are removed when every category they use is enabled. Do not remove generic `(Edition)` or `(Version)` qualifiers by themselves.
 
-Always preserve the recording information carried by Live, Demo, Acoustic, Unplugged, Instrumental, A Cappella, Karaoke, Remix, Mix, Radio Edit, Single Version, Extended Version, Mono, Stereo, explicit/clean distinctions, rerecordings, alternate versions/takes, sessions, venues, dates attached to performances, featured artists, parts and movements. Unknown qualifiers remain untouched. Nested or ambiguous syntax goes to review. A later version may move a shared recording qualifier from song titles into the album name under the linked-operation policy below. V1 does not execute that transformation.
+Always preserve the recording information carried by Live, Demo, Acoustic, Unplugged, Instrumental, A Cappella, Karaoke, Remix, Mix, Radio Edit, Single Version, Mono, Stereo, explicit/clean distinctions, rerecordings, alternate versions/takes, sessions, venues, dates attached to performances, featured artists, parts and movements. When a terminal block combines one of these values with a recognized mastering fragment, remove only the mastering fragment and its separator. Unknown mixed blocks containing a supported cleanup label receive a tentative whole-block deletion and remain Review needed. Nested, malformed or empty-result cases without a concrete proposal do not appear in the actionable table. A later version may move a shared recording qualifier from song titles into the album name under the linked-operation policy below. V1 does not execute that transformation.
 
 ## Collision and album checks
 
@@ -142,11 +147,13 @@ Default order is Ready, Review needed and Not eligible. Within each status, keep
 
 Nothing is checked after a scan. Highlighted table rows and checked export rows are separate states. Click or drag highlights rows; Shift-click and Shift-Arrow extend a range; Command-A highlights the current filtered view. Space, a checkbox, or `Check Selected` and `Uncheck Selected` applies one check state to the highlighted rows. Each eligible row is checked independently, including Ready rows that share one album proposal. `Check Ready` checks only automatically safe rows in the current filter and search, while `Uncheck Visible` removes checks from that view. Review-needed rows may be checked for the read-only preview export, while Not eligible rows remain disabled. Export checks must remain separate from eligibility for any future Apply flow. Checks persist when rows become hidden. The footer reports both total and hidden checked tracks and offers `Show Checked`. Changing settings or replacing the snapshot clears all checks and highlights and requires a fresh review.
 
-Settings uses three sections:
+Settings uses five sections:
 
 - Fields: Song names and Album names, both enabled by default.
-- Remove automatically: Deluxe, Super Deluxe, Expanded, Remaster, Anniversary, Reissue, Collector's Edition, Bonus Track and their supported exact terminal forms.
-- Still flagged for review: mixed, nested or malformed labels and concrete album, title, grouping or custom-sort conflicts.
+- Edition labels: Deluxe, Super Deluxe, Expanded, Anniversary, Reissue, Collector's Edition and Bonus Track.
+- Mastering labels: Remaster, including years, Digital Remaster, Remastered Version, compound forms and partial cleanup inside a larger label.
+- Version labels: the exact complete Extended Version label.
+- Still flagged for review: unrecognized mixed labels with a tentative deletion and concrete album, title, grouping or custom-sort conflicts.
 
 Each setting includes a before/after example. Changes take effect only after `Update Preview`, which explains that it will clear the current selection. Do not show a shared-qualifier setting until that feature is supported. V1 has no custom-rule editor, though the roadmap includes a guided simplified pattern editor.
 

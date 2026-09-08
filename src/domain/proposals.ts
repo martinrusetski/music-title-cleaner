@@ -20,6 +20,7 @@ export const DEFAULT_NORMALIZER_SETTINGS: NormalizerSettings = {
     "reissue",
     "collectors_edition",
     "bonus_track",
+    "extended_version",
   ]),
 };
 
@@ -345,8 +346,8 @@ export function buildProposalRows(
     .filter(
       (row) =>
         options.includeUnchanged === true ||
-        row.title.status !== "unchanged" ||
-        row.album.status !== "unchanged",
+        row.title.proposed !== row.title.original ||
+        row.album.proposed !== row.album.original,
     )
     .sort(defaultSort);
 }

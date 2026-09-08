@@ -32,6 +32,7 @@ export interface PreviewSettings {
   reissue: boolean;
   collectorsEdition: boolean;
   bonusTrack: boolean;
+  extendedVersion: boolean;
 }
 
 export const DEFAULT_SETTINGS: PreviewSettings = {
@@ -45,4 +46,5 @@ export const DEFAULT_SETTINGS: PreviewSettings = {
   reissue: true,
   collectorsEdition: true,
   bonusTrack: true,
+  extendedVersion: true,
 };

@@ -5,8 +5,9 @@ A local macOS utility that scans Apple Music metadata and prepares a careful, re
 ## V1
 
 - Explicit, user-started Music scan through a read-only AppleScript allowlist
-- Automatic preview rules for exact terminal Deluxe, Super Deluxe, Expanded, Remaster, Anniversary, Reissue, Collector's Edition, and Bonus Track labels
-- Review handling for mixed, nested, or malformed labels and concrete metadata conflicts, with manual inclusion in preview exports
+- Automatic preview rules for exact terminal edition, mastering, anniversary, reissue, collector, bonus-track, and Extended Version labels, including tested compound forms
+- Partial mastering cleanup that preserves meaningful mix, edit, demo, live, attribution, and other version text in the same qualifier
+- Actionable review proposals for unrecognized mixed labels, while rows without any proposed change stay out of the table
 - Album and title collision checks plus incomplete-album safeguards
 - Dense virtualized review table with resizable columns, filtering, search, mouse and keyboard range selection, batch checking, and inline explanations
 - Private local snapshots in the app's Application Support directory with restrictive permissions

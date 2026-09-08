@@ -12,7 +12,7 @@ import { DEFAULT_SETTINGS } from "../../src/renderer/viewTypes";
 function track(overrides: Partial<TrackSnapshot> = {}): TrackSnapshot {
   return {
     persistentId: "track",
-    title: "Song (Live / 2011 Remaster)",
+    title: "Song (Live + Deluxe Edition)",
     album: "Album",
     artist: "Artist",
     albumArtist: "Artist",
@@ -83,6 +83,46 @@ describe("default preview policy", () => {
       ...DEFAULT_SETTINGS,
       remaster: false,
     })).toHaveLength(0);
+  });
+
+  it("honors the Extended Version setting", () => {
+    const scan: MusicScan = {
+      libraryId: "test-library",
+      scannedAt: "2026-09-08T00:00:00.000Z",
+      tracks: [musicRecord(1, "Song (Extended Version)")],
+    };
+
+    expect(createProposalRows(scan, DEFAULT_SETTINGS)[0]).toMatchObject({
+      status: "ready",
+      title: { proposed: "Song" },
+    });
+    expect(createProposalRows(scan, {
+      ...DEFAULT_SETTINGS,
+      extendedVersion: false,
+    })).toHaveLength(0);
+  });
+
+  it("requires every category used by a compound label to be enabled", () => {
+    const scan: MusicScan = {
+      libraryId: "test-library",
+      scannedAt: "2026-09-08T00:00:00.000Z",
+      tracks: [musicRecord(1, "Song (50th Anniversary Deluxe Edition)")],
+    };
+
+    expect(createProposalRows(scan, {
+      ...DEFAULT_SETTINGS,
+      anniversary: false,
+    })).toHaveLength(0);
+  });
+
+  it("omits review warnings that do not contain a proposed change", () => {
+    const scan: MusicScan = {
+      libraryId: "test-library",
+      scannedAt: "2026-09-08T00:00:00.000Z",
+      tracks: [musicRecord(1, "Song ((Deluxe Edition))")],
+    };
+
+    expect(createProposalRows(scan, DEFAULT_SETTINGS)).toHaveLength(0);
   });
 });
 

@@ -130,6 +130,7 @@ function domainSettings(settings: PreviewSettings) {
   if (settings.reissue) rules.add("reissue");
   if (settings.collectorsEdition) rules.add("collectors_edition");
   if (settings.bonusTrack) rules.add("bonus_track");
+  if (settings.extendedVersion) rules.add("extended_version");
   return {
     fields: { title: settings.songNames, album: settings.albumNames },
     automaticRules: rules,

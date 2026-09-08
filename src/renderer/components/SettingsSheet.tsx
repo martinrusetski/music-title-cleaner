@@ -48,20 +48,29 @@ export function SettingsSheet({ open, value, onClose, onApply }: Props) {
         </div>
 
         <div className="settings-section">
-          <h3>Remove automatically</h3>
+          <h3>Edition labels</h3>
           <SettingRow label="Deluxe" detail="Includes complete Edition and Version forms" checked={draft.deluxe} onChange={(checked) => update("deluxe", checked)} />
           <SettingRow label="Super Deluxe" detail="Example: Album [Super Deluxe Edition] → Album" checked={draft.superDeluxe} onChange={(checked) => update("superDeluxe", checked)} />
           <SettingRow label="Expanded" detail="Example: Album - Expanded Version → Album" checked={draft.expanded} onChange={(checked) => update("expanded", checked)} />
-          <SettingRow label="Remaster" detail="Includes Remaster, Remastered, and forms with a year" checked={draft.remaster} onChange={(checked) => update("remaster", checked)} />
           <SettingRow label="Anniversary" detail="Includes numbered Anniversary Edition and Version forms" checked={draft.anniversary} onChange={(checked) => update("anniversary", checked)} />
           <SettingRow label="Reissue" detail="Includes Reissue forms with an optional year" checked={draft.reissue} onChange={(checked) => update("reissue", checked)} />
           <SettingRow label="Collector's Edition" detail="Includes straight and curly apostrophe forms" checked={draft.collectorsEdition} onChange={(checked) => update("collectorsEdition", checked)} />
           <SettingRow label="Bonus Track" detail="Includes Bonus Track and Bonus Tracks edition forms" checked={draft.bonusTrack} onChange={(checked) => update("bonusTrack", checked)} />
         </div>
 
+        <div className="settings-section">
+          <h3>Mastering labels</h3>
+          <SettingRow label="Remaster" detail="Includes years, Digital Remaster, Remastered Version, and partial cleanup inside a larger label" checked={draft.remaster} onChange={(checked) => update("remaster", checked)} />
+        </div>
+
+        <div className="settings-section">
+          <h3>Version labels</h3>
+          <SettingRow label="Extended Version" detail="Removes the exact complete label but preserves named mixes and edits" checked={draft.extendedVersion} onChange={(checked) => update("extendedVersion", checked)} />
+        </div>
+
         <div className="settings-section review-rules">
           <h3>Still flagged for review</h3>
-          <p>Mixed, nested, or malformed labels and concrete album, title, grouping, or custom-sort conflicts still need review.</p>
+          <p>Unrecognized mixed labels show a tentative deletion. Concrete album, title, grouping, or custom-sort conflicts also need review.</p>
         </div>
 
         <footer>
