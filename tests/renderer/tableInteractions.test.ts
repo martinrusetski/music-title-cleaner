@@ -65,9 +65,26 @@ describe("sortReviewRows", () => {
     expect(sortReviewRows(rows, "track", "ascending").map((row) => row.id)).toEqual(["b", "a", "c"]);
   });
 
-  it("uses the review workflow order for statuses", () => {
-    expect(sortReviewRows(rows, "status", "ascending").map((row) => row.id)).toEqual(["b", "c", "a"]);
-    expect(sortReviewRows(rows, "status", "descending").map((row) => row.id)).toEqual(["a", "c", "b"]);
+  it("sorts by the visible status label and groups review subtypes", () => {
+    const statuses = [
+      reviewRow({ id: "review-1", status: "review", statusLabel: "Review needed" }),
+      reviewRow({ id: "album-1", status: "review", statusLabel: "Album conflict" }),
+      reviewRow({ id: "review-2", status: "review", statusLabel: "Review needed" }),
+      reviewRow({ id: "album-2", status: "review", statusLabel: "Album conflict" }),
+    ];
+
+    expect(sortReviewRows(statuses, "status", "ascending").map((row) => row.id)).toEqual([
+      "album-1",
+      "album-2",
+      "review-1",
+      "review-2",
+    ]);
+    expect(sortReviewRows(statuses, "status", "descending").map((row) => row.id)).toEqual([
+      "review-1",
+      "review-2",
+      "album-1",
+      "album-2",
+    ]);
   });
 });
 

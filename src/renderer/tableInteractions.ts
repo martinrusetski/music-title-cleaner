@@ -8,7 +8,7 @@ interface SortableReviewRow {
   originalAlbum: string;
   artist: string;
   source: string;
-  status: "ready" | "review" | "not-eligible";
+  statusLabel: string;
 }
 
 export function rowRangeIds(
@@ -34,12 +34,6 @@ export function resizeColumnWidth(
 }
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-const statusOrder: Record<SortableReviewRow["status"], number> = {
-  ready: 0,
-  review: 1,
-  "not-eligible": 2,
-};
-
 function compareRows(left: SortableReviewRow, right: SortableReviewRow, column: SortColumn): number {
   switch (column) {
     case "track":
@@ -53,7 +47,7 @@ function compareRows(left: SortableReviewRow, right: SortableReviewRow, column: 
     case "source":
       return collator.compare(left.source, right.source);
     case "status":
-      return statusOrder[left.status] - statusOrder[right.status];
+      return collator.compare(left.statusLabel, right.statusLabel);
   }
 }
 
