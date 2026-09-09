@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import type { HistoryStore } from "../history/historyStore.js";
 import type { MusicMutationAdapter } from "../music/appleMusicWriter.js";
 import {
-  historyBatchHasIncompleteAlbumRename,
   historyBatchNeedsRecovery,
   type ApplyRequest,
   type ApplyResult,
@@ -22,6 +21,10 @@ const MUSIC_WRITE_BATCH_SIZE = 25;
 
 function fieldValue(track: { name: string; album: string }, field: MetadataField): string {
   return field === "name" ? track.name : track.album;
+}
+
+function comparisonKey(value: string): string {
+  return value.normalize("NFKC").trim().replace(/\s+/gu, " ").toLocaleLowerCase("en-US");
 }
 
 function operationsForRequest(request: ApplyRequest): HistoryOperation[] {
@@ -103,8 +106,32 @@ export class WriterService {
     return this.store.list().some(historyBatchNeedsRecovery);
   }
 
-  private hasIncompleteAlbumHistory(): boolean {
-    return this.store.list().some(historyBatchHasIncompleteAlbumRename);
+  private allowedPriorAlbumDestinationIds(
+    request: ApplyRequest,
+    current: SafetyScan,
+  ): ReadonlyMap<string, ReadonlySet<string>> {
+    const requestedGroups = new Map<string, string>();
+    for (const track of request.tracks) {
+      if (track.album?.approval === "manual") requestedGroups.set(track.albumGroupId, track.album.intended);
+    }
+    if (requestedGroups.size === 0) return new Map();
+
+    const currentById = new Map(current.tracks.map((track) => [track.persistentId, track]));
+    const allowed = new Map<string, Set<string>>();
+    for (const batch of this.store.list()) {
+      if (batch.libraryId !== request.libraryId) continue;
+      for (const operation of batch.operations) {
+        if (operation.field !== "album" || operation.status !== "applied" || operation.restoreStatus === "restored") continue;
+        const intended = requestedGroups.get(operation.albumGroupId);
+        if (!intended || comparisonKey(operation.intendedValue) !== comparisonKey(intended)) continue;
+        const currentTrack = currentById.get(operation.persistentId);
+        if (!currentTrack || comparisonKey(currentTrack.album) !== comparisonKey(intended)) continue;
+        const ids = allowed.get(operation.albumGroupId) ?? new Set<string>();
+        ids.add(operation.persistentId);
+        allowed.set(operation.albumGroupId, ids);
+      }
+    }
+    return allowed;
   }
 
   private laterActiveFields(batch: HistoryBatch): Set<string> {
@@ -466,9 +493,6 @@ export class WriterService {
     if (this.hasUnresolvedHistory()) {
       return { ok: false, code: "preflight-failed", message: "An interrupted operation must be checked in History before another batch can start." };
     }
-    if (this.hasIncompleteAlbumHistory()) {
-      return { ok: false, code: "preflight-failed", message: "An incomplete album rename must be restored or resolved in History before another batch can start." };
-    }
     this.busy = true;
     this.stopRequested = false;
     try {
@@ -478,7 +502,10 @@ export class WriterService {
       } catch (error) {
         return { ok: false, code: "preflight-failed", message: error instanceof Error ? error.message : "The final Music safety check failed." };
       }
-      const issues = preflightApply(request, current, { validateNormalizationApproval: true });
+      const issues = preflightApply(request, current, {
+        validateNormalizationApproval: true,
+        allowedAlbumDestinationIdsByGroup: this.allowedPriorAlbumDestinationIds(request, current),
+      });
       if (issues.length > 0) {
         return { ok: false, code: "preflight-failed", message: "The selected changes no longer pass the final safety check.", issues };
       }

@@ -112,14 +112,36 @@ export function historyBatchNeedsRecovery(batch: HistoryBatch): boolean {
   );
 }
 
-export function historyBatchHasIncompleteAlbumRename(batch: HistoryBatch): boolean {
+export function historyBatchHasIncompleteAlbumRename(
+  batch: HistoryBatch,
+  history: readonly HistoryBatch[] = [batch],
+): boolean {
+  const laterValues = new Map<string, string>();
+  const laterBatches = history
+    .filter((candidate) => candidate.libraryId === batch.libraryId && candidate.createdAt > batch.createdAt)
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+  for (const candidate of laterBatches) {
+    for (const operation of candidate.operations) {
+      if (operation.status !== "applied") continue;
+      if (operation.restoreStatus === "pending" || operation.restoreStatus === "sending" || operation.restoreStatus === "unknown") continue;
+      laterValues.set(
+        `${operation.persistentId}\0${operation.field}`,
+        operation.restoreStatus === "restored" ? operation.originalValue : operation.intendedValue,
+      );
+    }
+  }
+
   const groups = new Map<string, HistoryOperation[]>();
   for (const operation of batch.operations) {
     if (operation.field !== "album") continue;
     groups.set(operation.albumGroupId, [...(groups.get(operation.albumGroupId) ?? []), operation]);
   }
   return [...groups.values()].some((operations) => {
-    const activeApplied = operations.filter((operation) => operation.status === "applied" && operation.restoreStatus !== "restored").length;
+    const activeApplied = operations.filter((operation) => {
+      const key = `${operation.persistentId}\0${operation.field}`;
+      if (laterValues.has(key)) return laterValues.get(key) === operation.intendedValue;
+      return operation.status === "applied" && operation.restoreStatus !== "restored";
+    }).length;
     return activeApplied > 0 && activeApplied < operations.length;
   });
 }

@@ -65,9 +65,10 @@ export class HistoryStore {
   }
 
   forget(batchId: string): boolean {
-    const batch = this.get(batchId);
+    const history = this.list();
+    const batch = history.find((candidate) => candidate.id === batchId) ?? null;
     if (!batch) return false;
-    if (historyBatchNeedsRecovery(batch) || historyBatchHasIncompleteAlbumRename(batch)) {
+    if (historyBatchNeedsRecovery(batch) || historyBatchHasIncompleteAlbumRename(batch, history)) {
       throw new Error("This record is still needed for recovery and cannot be forgotten.");
     }
     this.database.prepare("DELETE FROM batches WHERE id = ?").run(batchId);

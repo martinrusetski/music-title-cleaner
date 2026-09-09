@@ -87,6 +87,31 @@ describe("applyHistoryBatchToScan", () => {
     });
   });
 
+  it("shows the unfinished side of a partial album rename as Review needed", () => {
+    const current = scan();
+    current.tracks[0].name = "First song";
+    current.tracks.push({
+      ...current.tracks[0],
+      persistentId: "track-2",
+      name: "Second song",
+      trackNumber: 2,
+      trackCount: 2,
+    });
+    current.tracks[0].trackCount = 2;
+    const partial = operation("album", "applied");
+    const skipped = { ...partial, id: "skipped-album", persistentId: "track-2", trackTitle: "Second song", status: "skipped" as const };
+
+    const updated = applyHistoryBatchToScan(current, batch([partial, skipped]));
+    const rows = createProposalRows(updated, DEFAULT_SETTINGS);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      persistentId: "track-2",
+      status: "review_needed",
+      album: { original: "Album (Deluxe Edition)", proposed: "Album", status: "blocked" },
+    });
+  });
+
   it("reconciles a confirmed restore back to the original value", () => {
     const current = scan();
     current.tracks[0].name = "Song";

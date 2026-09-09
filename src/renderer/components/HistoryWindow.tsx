@@ -118,7 +118,7 @@ export function HistoryWindow() {
   const appliedAlbumChanges = batch?.operations.filter((operation) => operation.field === "album" && operation.status === "applied").length ?? 0;
   const appliedTrackCount = batch ? new Set(batch.operations.filter((operation) => operation.status === "applied").map((operation) => operation.persistentId)).size : 0;
   const readyCount = [...preview.values()].filter((item) => item.eligibility === "ready").length;
-  const historyRequiredForRecovery = batch ? historyBatchNeedsRecovery(batch) || historyBatchHasIncompleteAlbumRename(batch) : false;
+  const historyRequiredForRecovery = batch ? historyBatchNeedsRecovery(batch) || historyBatchHasIncompleteAlbumRename(batch, batches) : false;
 
   const runPreview = async () => {
     if (!batch) return;

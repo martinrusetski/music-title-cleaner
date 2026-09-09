@@ -579,6 +579,58 @@ describe("WriterService", () => {
     expect(historyBatchHasIncompleteAlbumRename(history.get(partial.id)!)).toBe(false);
     history.close();
   });
+
+  it("allows the main apply flow to finish an album left partial by an earlier batch", async () => {
+    const history = createStore();
+    const partial: HistoryBatch = {
+      version: 1,
+      id: "partial-album",
+      libraryId: "library",
+      createdAt: "2026-09-08T10:00:00.000Z",
+      updatedAt: "2026-09-08T10:00:00.000Z",
+      status: "partial",
+      operations: [
+        { id: "one", persistentId: "one", databaseId: "1", artist: "Artist", albumArtist: "Artist", albumGroupId: "group", trackTitle: "One", trackAlbum: "Album (Deluxe)", field: "album", originalValue: "Album (Deluxe)", intendedValue: "Album", status: "applied" },
+        { id: "two", persistentId: "two", databaseId: "2", artist: "Artist", albumArtist: "Artist", albumGroupId: "group", trackTitle: "Two", trackAlbum: "Album (Deluxe)", field: "album", originalValue: "Album (Deluxe)", intendedValue: "Album", status: "skipped" },
+      ],
+    };
+    history.save(partial);
+    const current: SafetyScan = {
+      libraryId: "library",
+      tracks: [
+        { ...state("One").tracks[0], persistentId: "one", databaseId: "1", album: "Album" },
+        { ...state("Two").tracks[0], persistentId: "two", databaseId: "2", album: "Album (Deluxe)" },
+      ],
+    };
+    const adapter = completeAdapter({
+      readSafetyState: async () => current,
+      readTrack: async () => null,
+      writeIfCurrent: async ({ persistentId, intended }) => {
+        current.tracks.find((track) => track.persistentId === persistentId)!.album = intended;
+        return { status: "applied", value: intended };
+      },
+    });
+    const request: ApplyRequest = {
+      automaticRules: [...DEFAULT_NORMALIZER_SETTINGS.automaticRules],
+      libraryId: "library",
+      tracks: [{
+        persistentId: "two",
+        databaseId: "2",
+        artist: "Artist",
+        albumArtist: "Artist",
+        albumGroupId: "group",
+        currentTitle: "Two",
+        currentAlbum: "Album (Deluxe)",
+        album: { original: "Album (Deluxe)", intended: "Album", approval: "manual" },
+      }],
+    };
+
+    const result = await new WriterService(history, adapter).apply(request);
+
+    expect(result).toMatchObject({ ok: true, batch: { status: "completed" } });
+    expect(current.tracks.map((track) => track.album)).toEqual(["Album", "Album"]);
+    history.close();
+  });
 });
 
 

@@ -79,4 +79,28 @@ describe("HistoryStore", () => {
     expect(() => instance.forget(record.id)).toThrow(/recovery/u);
     instance.close();
   });
+
+  it("recognizes when a later normal batch finishes the missing album members", () => {
+    const instance = store();
+    const record = batch("partial");
+    record.operations = [
+      { ...record.operations[0], id: "one", persistentId: "one", field: "album", originalValue: "Album (Deluxe)", intendedValue: "Album", status: "applied" },
+      { ...record.operations[0], id: "two", persistentId: "two", field: "album", originalValue: "Album (Deluxe)", intendedValue: "Album", status: "skipped" },
+    ];
+    const later = batch("completed");
+    later.id = "batch-2";
+    later.createdAt = "2026-09-08T11:00:00.000Z";
+    later.updatedAt = later.createdAt;
+    later.operations = [{
+      ...record.operations[1],
+      id: "two-later",
+      status: "applied",
+      appliedAt: later.createdAt,
+    }];
+    instance.save(record);
+    instance.save(later);
+
+    expect(instance.forget(record.id)).toBe(true);
+    instance.close();
+  });
 });
