@@ -73,6 +73,68 @@ describe("WriterService", () => {
     history.close();
   });
 
+  it("dispatches many operations through one Music batch", async () => {
+    const history = createStore();
+    const tracks = Array.from({ length: 24 }, (_, index) => ({
+      persistentId: `track-${index}`,
+      databaseId: String(index),
+      libraryIndex: index + 1,
+      name: `Song ${index} (Deluxe)`,
+      album: "Album",
+      artist: "Artist",
+      albumArtist: "Artist",
+      cloudStatus: "matched",
+      trackClass: "file track",
+    }));
+    const request: ApplyRequest = {
+      libraryId: "library",
+      tracks: tracks.map((track) => ({
+        persistentId: track.persistentId,
+        databaseId: track.databaseId,
+        artist: track.artist,
+        albumArtist: track.albumArtist,
+        albumGroupId: "group",
+        currentTitle: track.name,
+        currentAlbum: track.album,
+        title: { original: track.name, intended: track.name.replace(" (Deluxe)", "") },
+      })),
+    };
+    let batchCalls = 0;
+    const progress: number[] = [];
+    const adapter = completeAdapter({
+      readSafetyState: async () => ({ libraryId: "library", tracks }),
+      readTrack: async () => null,
+      writeIfCurrent: async () => { throw new Error("Per-field writer should not run"); },
+    }) as MusicMutationAdapter & { writeBatchIfCurrent(inputs: unknown[]): Promise<Array<{ status: "applied"; value: string }>> };
+    adapter.writeBatchIfCurrent = async (inputs) => {
+      batchCalls += 1;
+      return inputs.map((_, index) => ({ status: "applied", value: request.tracks[index].title!.intended }));
+    };
+    const result = await new WriterService(history, adapter, (update) => progress.push(update.completed)).apply(request);
+    expect(batchCalls).toBe(1);
+    expect(progress).toEqual([0, ...Array.from({ length: 24 }, (_, index) => index + 1)]);
+    expect(result).toMatchObject({ ok: true, batch: { status: "completed" } });
+    history.close();
+  });
+
+  it("reconciles a failed Music batch with one fresh bulk read", async () => {
+    const history = createStore();
+    let reads = 0;
+    const adapter: MusicMutationAdapter = {
+      readSafetyState: async () => {
+        reads += 1;
+        return reads === 1 ? state() : state("Song");
+      },
+      readTrack: async () => { throw new Error("Per-track reconciliation should not run"); },
+      writeIfCurrent: async () => { throw new Error("Per-field writer should not run"); },
+      writeBatchIfCurrent: async () => { throw new Error("Apple event timed out"); },
+    };
+    const result = await new WriterService(history, adapter).apply(applyRequest());
+    expect(reads).toBe(2);
+    expect(result).toMatchObject({ ok: true, batch: { status: "completed", operations: [{ status: "applied", verifiedValue: "Song" }] } });
+    history.close();
+  });
+
   it("journals the sending state before dispatch and confirms the readback", async () => {
     const history = createStore();
     let current = state();

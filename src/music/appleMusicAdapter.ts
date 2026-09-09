@@ -173,6 +173,15 @@ export async function readCapability(): Promise<MusicCapability> {
   return runReadCommand<MusicCapability>(["capability"]);
 }
 
+interface MusicIdentity {
+  libraryId: string;
+  count: number;
+}
+
+async function readMusicIdentity(): Promise<MusicIdentity> {
+  return runReadCommand<MusicIdentity>(["identity"]);
+}
+
 export async function scanMusicLibrary(
   onProgress?: (progress: ScanProgress) => void,
 ): Promise<MusicScan> {
@@ -302,17 +311,17 @@ export async function scanMusicLibrary(
 
 /** A compact fresh read used only by the writer's final identity and collision gate. */
 export async function scanMusicSafetyState(): Promise<SafetyScan> {
-  const before = await readCapability();
+  const before = await readMusicIdentity();
   const fieldNames = ["persistentId", "name", "album", "artist", "albumArtist"] as const;
   const columns = new Map<(typeof fieldNames)[number], OsaScalar[]>();
-  for (const fieldName of fieldNames) {
-    const column = await readColumn(fieldName);
+  const entries = await Promise.all(fieldNames.map(async (fieldName) => [fieldName, await readColumn(fieldName)] as const));
+  for (const [fieldName, column] of entries) {
     if (column.length !== before.count) {
       throw new Error(`Music returned ${column.length} ${fieldName} values for the expected ${before.count}.`);
     }
     columns.set(fieldName, column);
   }
-  const [after, afterPersistentIds] = await Promise.all([readCapability(), readColumn("persistentId")]);
+  const [after, afterPersistentIds] = await Promise.all([readMusicIdentity(), readColumn("persistentId")]);
   if (before.libraryId !== after.libraryId || before.count !== after.count || !columnsMatch(getColumnBefore(columns, "persistentId"), afterPersistentIds)) {
     throw new Error("The Music library changed during the final safety check.");
   }

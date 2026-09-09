@@ -125,9 +125,9 @@ export function preflightApply(
 
     const destinationKey = `${key(albumArtist(actual))}\u0000${key(intended)}`;
     const allowedDestinationIds = options.allowedAlbumDestinationIdsByGroup?.get(requested.albumGroupId);
-    const outsideDestination = current.tracks.filter(
-      (track) => albumKey(track) === destinationKey && albumKey(track) !== sourceKey && !allowedDestinationIds?.has(track.persistentId),
-    );
+    const outsideDestination = destinationKey === sourceKey
+      ? []
+      : (sourceAlbums.get(destinationKey) ?? []).filter((track) => !allowedDestinationIds?.has(track.persistentId));
     if (outsideDestination.length > 0) {
       addIssue(
         issues,

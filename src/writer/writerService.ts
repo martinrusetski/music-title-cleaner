@@ -294,6 +294,16 @@ export class WriterService {
       result = await this.reconcileWriteError(batch, operation, expected, intended, error);
     }
 
+    this.recordOperationResult(operation, result, intended, restoring);
+    this.save(batch);
+  }
+
+  private recordOperationResult(
+    operation: HistoryOperation,
+    result: ConditionalWriteResult & { uncertain?: boolean },
+    intended: string,
+    restoring: boolean,
+  ): void {
     const now = new Date().toISOString();
     if (restoring) {
       operation.restoreVerifiedValue = result.value;
@@ -320,7 +330,103 @@ export class WriterService {
         operation.error = result.message ?? "Music did not apply this value.";
       }
     }
+  }
+
+  private async reconcileBatchError(
+    batch: HistoryBatch,
+    operations: readonly HistoryOperation[],
+    expectedValue: (operation: HistoryOperation) => string,
+    intendedValue: (operation: HistoryOperation) => string,
+    restoring: boolean,
+    error: unknown,
+  ): Promise<void> {
+    const message = error instanceof Error ? error.message : "Music did not confirm the batch.";
+    try {
+      const current = await this.adapter.readSafetyState();
+      if (current.libraryId !== batch.libraryId) throw new Error("The active Music library changed while the batch was running.");
+      const tracks = new Map(current.tracks.map((track) => [track.persistentId, track]));
+      for (const operation of operations) {
+        const track = tracks.get(operation.persistentId);
+        if (!track) {
+          this.recordOperationResult(operation, { status: "missing", message }, intendedValue(operation), restoring);
+          continue;
+        }
+        const value = fieldValue(track, operation.field);
+        if (value === intendedValue(operation)) {
+          this.recordOperationResult(operation, { status: "applied", value }, intendedValue(operation), restoring);
+        } else {
+          this.recordOperationResult(operation, { status: "stale", value, message }, intendedValue(operation), restoring);
+        }
+      }
+    } catch {
+      for (const operation of operations) {
+        if (restoring) {
+          operation.restoreStatus = "unknown";
+          operation.restoreError = message;
+        } else {
+          operation.status = "unknown";
+          operation.error = message;
+        }
+      }
+    }
     this.save(batch);
+  }
+
+  private async sendOperations(
+    batch: HistoryBatch,
+    operations: readonly HistoryOperation[],
+    expectedValue: (operation: HistoryOperation) => string,
+    intendedValue: (operation: HistoryOperation) => string,
+    restoring: boolean,
+    libraryIndexById: ReadonlyMap<string, number | undefined>,
+  ): Promise<void> {
+    if (!this.adapter.writeBatchIfCurrent) {
+      for (let index = 0; index < operations.length; index += 1) {
+        const operation = operations[index];
+        await this.sendOperation(batch, operation, expectedValue(operation), intendedValue(operation), restoring, libraryIndexById.get(operation.persistentId));
+        this.onProgress?.({ phase: restoring ? "restoring" : "applying", completed: index + 1, total: operations.length });
+        if ((restoring ? operation.restoreStatus === "unknown" : operation.status === "unknown") || this.stopRequested) {
+          this.stopPending(batch, restoring, operation.status === "unknown" || operation.restoreStatus === "unknown" ? "Music did not confirm the previous write." : "Stopped after the current field.");
+          break;
+        }
+      }
+      return;
+    }
+
+    for (const operation of operations) {
+      if (restoring) operation.restoreStatus = "sending";
+      else operation.status = "sending";
+    }
+    this.save(batch);
+    this.onProgress?.({ phase: restoring ? "restoring" : "applying", completed: 0, total: operations.length });
+    try {
+      const results = await this.adapter.writeBatchIfCurrent(operations.map((operation) => ({
+        libraryId: batch.libraryId,
+        persistentId: operation.persistentId,
+        databaseId: operation.databaseId,
+        libraryIndex: libraryIndexById.get(operation.persistentId),
+        field: operation.field,
+        expected: expectedValue(operation),
+        intended: intendedValue(operation),
+      })));
+      for (let index = 0; index < operations.length; index += 1) {
+        const operation = operations[index];
+        const result = results[index];
+        if (result) {
+          this.recordOperationResult(operation, result, intendedValue(operation), restoring);
+        } else if (restoring) {
+          operation.restoreStatus = "unknown";
+          operation.restoreError = "Music returned an incomplete batch result.";
+        } else {
+          operation.status = "unknown";
+          operation.error = "Music returned an incomplete batch result.";
+        }
+        this.onProgress?.({ phase: restoring ? "restoring" : "applying", completed: index + 1, total: operations.length });
+      }
+      this.save(batch);
+    } catch (error) {
+      await this.reconcileBatchError(batch, operations, expectedValue, intendedValue, restoring, error);
+    }
   }
 
   async apply(request: ApplyRequest): Promise<ApplyResult> {
@@ -360,15 +466,7 @@ export class WriterService {
       this.save(batch);
       const libraryIndexById = new Map(current.tracks.map((track) => [track.persistentId, track.libraryIndex]));
 
-      for (let index = 0; index < batch.operations.length; index += 1) {
-        const operation = batch.operations[index];
-        await this.sendOperation(batch, operation, operation.originalValue, operation.intendedValue, false, libraryIndexById.get(operation.persistentId));
-        this.onProgress?.({ phase: "applying", completed: index + 1, total: batch.operations.length });
-        if (operation.status === "unknown" || this.stopRequested) {
-          this.stopPending(batch, false, operation.status === "unknown" ? "The batch stopped because Music did not confirm the previous write." : "Stopped after the current field.");
-          break;
-        }
-      }
+      await this.sendOperations(batch, batch.operations, (operation) => operation.originalValue, (operation) => operation.intendedValue, false, libraryIndexById);
       batch.status = finalApplyStatus(batch);
       this.save(batch);
       return { ok: true, batch };
@@ -445,15 +543,7 @@ export class WriterService {
       for (const operation of operations) operation.restoreStatus = "pending";
       this.save(batch);
       const libraryIndexById = new Map(current.tracks.map((track) => [track.persistentId, track.libraryIndex]));
-      for (let index = 0; index < operations.length; index += 1) {
-        const operation = operations[index];
-        await this.sendOperation(batch, operation, operation.intendedValue, operation.originalValue, true, libraryIndexById.get(operation.persistentId));
-        this.onProgress?.({ phase: "restoring", completed: index + 1, total: operations.length });
-        if (operation.restoreStatus === "unknown" || this.stopRequested) {
-          this.stopPending(batch, true, operation.restoreStatus === "unknown" ? "The restore stopped because Music did not confirm the previous write." : "Stopped after the current field.");
-          break;
-        }
-      }
+      await this.sendOperations(batch, operations, (operation) => operation.intendedValue, (operation) => operation.originalValue, true, libraryIndexById);
       batch.status = finalRestoreStatus(batch);
       this.save(batch);
       return { ok: true, batch };

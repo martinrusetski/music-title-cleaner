@@ -38,6 +38,12 @@ on run argv
       return "{\"libraryId\":" & my jsonString(sourceIdentity) & ",\"count\":" & itemCount & ",\"collections\":[{\"kind\":\"file\",\"count\":" & fileCount & "},{\"kind\":\"url\",\"count\":" & urlCount & "},{\"kind\":\"shared\",\"count\":" & sharedCount & "}]}"
     end if
 
+    if readCommand is "identity" then
+      set sourceIdentity to persistent ID of libraryPlaylist
+      set itemCount to count tracks of libraryPlaylist
+      return "{\"libraryId\":" & my jsonString(sourceIdentity) & ",\"count\":" & itemCount & "}"
+    end if
+
     if readCommand is "column" then
       if (count of argv) is not 2 then error "Column requires one allowlisted field name."
       set fieldName to item 2 of argv

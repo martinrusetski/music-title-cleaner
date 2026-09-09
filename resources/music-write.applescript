@@ -1,5 +1,5 @@
--- Narrow Apple Music mutation bridge. It can only read one track or conditionally
--- set that track's name or album after verifying both identity and current value.
+-- Narrow Apple Music mutation bridge. It reads one track or conditionally changes
+-- approved name and album fields, with a batch path that resolves the library once.
 
 on replaceText(findText, replacementText, sourceText)
   set previousDelimiters to AppleScript's text item delimiters
@@ -53,9 +53,140 @@ on readPayload(targetTrack)
   end tell
 end readPayload
 
+on resultPayload(statusText, resultValue)
+  set payload to "{\"status\":" & my jsonString(statusText)
+  if resultValue is not missing value then set payload to payload & ",\"value\":" & my jsonString(resultValue)
+  return payload & "}"
+end resultPayload
+
+on resultsPayload(operationResults)
+  set payload to "["
+  repeat with resultIndex from 1 to (count operationResults)
+    if resultIndex is greater than 1 then set payload to payload & ","
+    set payload to payload & item resultIndex of operationResults
+  end repeat
+  return payload & "]"
+end resultsPayload
+
+on batchPayload(argv)
+  if (count argv) is less than 7 or ((count argv) - 2) mod 5 is not 0 then error "Batch requires complete write operations."
+  set expectedLibraryIdentity to item 2 of argv
+  tell application "Music"
+    set currentLibraryIdentity to persistent ID of library playlist 1
+    if (id of currentLibraryIdentity) is not equal to (id of expectedLibraryIdentity) then
+      set operationResults to {}
+      set operationCount to ((count argv) - 2) div 5
+      repeat operationCount times
+        set end of operationResults to my resultPayload("library_mismatch", missing value)
+      end repeat
+      return my resultsPayload(operationResults)
+    end if
+    set allTracks to every track of library playlist 1
+  end tell
+
+  set operationResults to {}
+  set operationTracks to {}
+  set operationFields to {}
+  set operationIntendedValues to {}
+  set argumentIndex to 3
+  repeat while argumentIndex is less than or equal to (count argv)
+    set persistentIdentity to item argumentIndex of argv
+    set libraryIndex to item (argumentIndex + 1) of argv
+    set fieldName to item (argumentIndex + 2) of argv
+    set expectedValue to item (argumentIndex + 3) of argv
+    set intendedValue to item (argumentIndex + 4) of argv
+    set operationResult to missing value
+    set operationTrack to missing value
+
+    tell application "Music"
+      if libraryIndex is "" then
+        set operationResult to my resultPayload("identity_mismatch", missing value)
+      else
+        set numericIndex to libraryIndex as integer
+        if numericIndex is less than 1 or numericIndex is greater than (count allTracks) then
+          set operationResult to my resultPayload("identity_mismatch", missing value)
+        else
+          set targetTrack to item numericIndex of allTracks
+          if (persistent ID of targetTrack as text) is not persistentIdentity then
+            set operationResult to my resultPayload("identity_mismatch", missing value)
+          else
+            if fieldName is "name" then
+              set currentValue to name of targetTrack
+            else if fieldName is "album" then
+              set currentValue to album of targetTrack
+            else
+              error "Unsupported writable field."
+            end if
+
+            if (id of currentValue) is not equal to (id of expectedValue) then
+              set operationResult to my resultPayload("stale", currentValue)
+            else
+              set operationTrack to targetTrack
+            end if
+          end if
+        end if
+      end if
+    end tell
+
+    set end of operationResults to operationResult
+    set end of operationTracks to operationTrack
+    set end of operationFields to fieldName
+    set end of operationIntendedValues to intendedValue
+    set argumentIndex to argumentIndex + 5
+  end repeat
+
+  tell application "Music" to set currentLibraryIdentity to persistent ID of library playlist 1
+  if (id of currentLibraryIdentity) is not equal to (id of expectedLibraryIdentity) then
+    repeat with operationIndex from 1 to (count operationResults)
+      if item operationIndex of operationResults is missing value then set item operationIndex of operationResults to my resultPayload("library_mismatch", missing value)
+    end repeat
+    return my resultsPayload(operationResults)
+  end if
+
+  tell application "Music"
+    ignoring application responses
+      repeat with operationIndex from 1 to (count operationTracks)
+        set targetTrack to item operationIndex of operationTracks
+        if targetTrack is not missing value then
+          set fieldName to item operationIndex of operationFields
+          set intendedValue to item operationIndex of operationIntendedValues
+          if fieldName is "name" then
+            set name of targetTrack to intendedValue
+          else
+            set album of targetTrack to intendedValue
+          end if
+        end if
+      end repeat
+    end ignoring
+
+    set currentLibraryIdentity to persistent ID of library playlist 1
+    if (id of currentLibraryIdentity) is not equal to (id of expectedLibraryIdentity) then error "The active Music library changed after the batch was dispatched."
+
+    repeat with operationIndex from 1 to (count operationTracks)
+      set targetTrack to item operationIndex of operationTracks
+      if targetTrack is not missing value then
+        set fieldName to item operationIndex of operationFields
+        set intendedValue to item operationIndex of operationIntendedValues
+        if fieldName is "name" then
+          set verifiedValue to name of targetTrack
+        else
+          set verifiedValue to album of targetTrack
+        end if
+        if (id of verifiedValue) is equal to (id of intendedValue) then
+          set item operationIndex of operationResults to my resultPayload("applied", verifiedValue)
+        else
+          set item operationIndex of operationResults to my resultPayload("stale", verifiedValue)
+        end if
+      end if
+    end repeat
+  end tell
+  return my resultsPayload(operationResults)
+end batchPayload
+
 on run argv
   if (count argv) is 0 then error "Expected an allowlisted writer command."
   set writerCommand to item 1 of argv
+  if writerCommand is "batch" then return my batchPayload(argv)
   if (count argv) < 4 then error "Expected a track identity and library identity."
   set persistentIdentity to item 2 of argv
   set databaseIdentity to item 3 of argv

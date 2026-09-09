@@ -10,7 +10,7 @@ import {
   scanMusicSafetyState,
   scanMusicLibrary,
 } from "../src/music/appleMusicAdapter.js";
-import { readMusicTrack, writeMusicFieldIfCurrent } from "../src/music/appleMusicWriter.js";
+import { readMusicTrack, writeMusicBatchIfCurrent, writeMusicFieldIfCurrent } from "../src/music/appleMusicWriter.js";
 import { HistoryStore } from "../src/history/historyStore.js";
 import { WriterService } from "../src/writer/writerService.js";
 import type { ApplyRequest } from "../src/shared/history.js";
@@ -144,6 +144,7 @@ app.whenReady().then(() => {
     readSafetyState: scanMusicSafetyState,
     readTrack: readMusicTrack,
     writeIfCurrent: writeMusicFieldIfCurrent,
+    writeBatchIfCurrent: writeMusicBatchIfCurrent,
   }, (progress) => {
     for (const window of BrowserWindow.getAllWindows()) {
       if (!window.webContents.isDestroyed()) window.webContents.send("writer:progress", progress);
@@ -224,9 +225,9 @@ app.on("before-quit", (event) => {
   const choice = dialog.showMessageBoxSync({
     type: "warning",
     title: "Changes are still being written",
-    message: "Music Title Normalizer is finishing the current field.",
-    detail: "Keep the app open, or stop safely after the current field and quit.",
-    buttons: ["Keep Working", "Stop After Current Field and Quit"],
+    message: "Music Title Normalizer is finishing the current batch.",
+    detail: "Keep the app open, or quit automatically after Music finishes this batch.",
+    buttons: ["Keep Working", "Quit After Batch Finishes"],
     defaultId: 0,
     cancelId: 0,
   });

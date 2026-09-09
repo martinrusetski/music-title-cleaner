@@ -24,6 +24,11 @@ export function ApplySheet({ plan, applying, progress, result, onClose, onApply 
   if (!plan) return null;
   const completed = result?.ok ? result.batch.operations.filter((operation) => operation.status === "applied").length : 0;
   const problems = result?.ok ? result.batch.operations.length - completed : 0;
+  const progressLabel = !progress
+    ? "Checking the current Music library"
+    : progress.completed === 0
+      ? `${progress.phase === "restoring" ? "Restoring" : "Applying"} ${progress.total} ${progress.total === 1 ? "change" : "changes"} in Music`
+      : `${progress.completed} of ${progress.total} changes confirmed`;
   return <div className="sheet-backdrop" role="presentation">
     <section className="settings-sheet apply-sheet" role="dialog" aria-modal="true" aria-labelledby="apply-title">
       <header>
@@ -40,7 +45,7 @@ export function ApplySheet({ plan, applying, progress, result, onClose, onApply 
           {plan.manuallyApprovedCount > 0 && <p className="manual-approval-note">{plan.manuallyApprovedCount} checked {plan.manuallyApprovedCount === 1 ? "song has" : "songs have"} a Review needed proposal. Applying confirms that you approve the displayed deletion.</p>}
           {plan.deferredAlbumCount > 0 && <p className="inline-warning">{plan.deferredAlbumCount} album {plan.deferredAlbumCount === 1 ? "change is" : "changes are"} not included because every song in the affected album is not checked.</p>}
           <p className="backup-note">Back up your Music library first. History can restore title and album values, but it cannot restore media files or every Music database change.</p>
-          {applying && <div className="apply-progress"><progress max={progress?.total || 1} value={progress?.completed || 0} /><span>{progress ? `${progress.completed} of ${progress.total} fields confirmed` : "Running final safety check"}</span></div>}
+          {applying && <div className="apply-progress"><progress max={progress?.total || 1} value={progress?.completed || undefined} /><span>{progressLabel}</span></div>}
         </>}
         {result?.ok && <div className="apply-summary result-summary">
           <div><strong>{completed}</strong><span>confirmed</span></div>

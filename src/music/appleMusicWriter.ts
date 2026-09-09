@@ -14,27 +14,30 @@ const SCRIPT_PATH = process.versions.electron && !process.defaultApp && packaged
   ? path.join(packagedResources, "music-write.applescript")
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../resources/music-write.applescript");
 
-async function runWriter<T>(args: readonly string[]): Promise<T> {
+async function runWriter<T>(args: readonly string[], timeout = 30_000): Promise<T> {
   const { stdout } = await execFileAsync("/usr/bin/osascript", [SCRIPT_PATH, ...args], {
     encoding: "utf8",
-    maxBuffer: 1024 * 1024,
-    timeout: 30_000,
+    maxBuffer: 4 * 1024 * 1024,
+    timeout,
   });
   return JSON.parse(stdout.trim()) as T;
+}
+
+export interface ConditionalWriteInput {
+  libraryId: string;
+  persistentId: string;
+  databaseId?: string;
+  libraryIndex?: number;
+  field: MetadataField;
+  expected: string;
+  intended: string;
 }
 
 export interface MusicMutationAdapter {
   readSafetyState(): Promise<import("../shared/history.js").SafetyScan>;
   readTrack(persistentId: string, databaseId: string | undefined, libraryId: string): Promise<SafetyTrackRecord | null>;
-  writeIfCurrent(input: {
-    libraryId: string;
-    persistentId: string;
-    databaseId?: string;
-    libraryIndex?: number;
-    field: MetadataField;
-    expected: string;
-    intended: string;
-  }): Promise<ConditionalWriteResult>;
+  writeIfCurrent(input: ConditionalWriteInput): Promise<ConditionalWriteResult>;
+  writeBatchIfCurrent?(inputs: readonly ConditionalWriteInput[]): Promise<ConditionalWriteResult[]>;
 }
 
 interface WriterReadResult {
@@ -70,15 +73,7 @@ export async function readMusicTrack(
   };
 }
 
-export function writeMusicFieldIfCurrent(input: {
-  libraryId: string;
-  persistentId: string;
-  databaseId?: string;
-  libraryIndex?: number;
-  field: MetadataField;
-  expected: string;
-  intended: string;
-}): Promise<ConditionalWriteResult> {
+export function writeMusicFieldIfCurrent(input: ConditionalWriteInput): Promise<ConditionalWriteResult> {
   return runWriter<ConditionalWriteResult>([
     "write",
     input.persistentId,
@@ -89,4 +84,21 @@ export function writeMusicFieldIfCurrent(input: {
     input.intended,
     input.libraryIndex ? String(input.libraryIndex) : "",
   ]);
+}
+
+export function writeMusicBatchIfCurrent(inputs: readonly ConditionalWriteInput[]): Promise<ConditionalWriteResult[]> {
+  if (inputs.length === 0) return Promise.resolve([]);
+  const libraryId = inputs[0].libraryId;
+  if (inputs.some((input) => input.libraryId !== libraryId)) throw new Error("A Music write batch cannot span libraries.");
+  const args = ["batch", libraryId];
+  for (const input of inputs) {
+    args.push(
+      input.persistentId,
+      input.libraryIndex ? String(input.libraryIndex) : "",
+      input.field,
+      input.expected,
+      input.intended,
+    );
+  }
+  return runWriter<ConditionalWriteResult[]>(args, 300_000);
 }
