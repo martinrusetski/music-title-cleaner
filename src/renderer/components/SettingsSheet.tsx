@@ -4,8 +4,10 @@ import type { PreviewSettings } from "../viewTypes";
 interface Props {
   open: boolean;
   value: PreviewSettings;
+  ignoredCount: number;
   onClose(): void;
   onApply(value: PreviewSettings): void;
+  onResetIgnored(): void;
 }
 
 function SettingRow({
@@ -27,7 +29,7 @@ function SettingRow({
   );
 }
 
-export function SettingsSheet({ open, value, onClose, onApply }: Props) {
+export function SettingsSheet({ open, value, ignoredCount, onClose, onApply, onResetIgnored }: Props) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value, open]);
   if (!open) return null;
@@ -71,6 +73,23 @@ export function SettingsSheet({ open, value, onClose, onApply }: Props) {
         <div className="settings-section review-rules">
           <h3>Still flagged for review</h3>
           <p>Unrecognized mixed labels show a tentative deletion. Concrete album, title, or grouping conflicts also need review.</p>
+        </div>
+
+        <div className="settings-section">
+          <h3>Ignored songs</h3>
+          <div className="setting-action-row">
+            <span className="setting-copy">
+              <strong>{ignoredCount.toLocaleString()} ignored</strong>
+              <small>Ignored songs stay out of the list after updates and restarts.</small>
+            </span>
+            <button
+              className="button"
+              disabled={ignoredCount === 0}
+              onClick={() => {
+                if (window.confirm(`Show ${ignoredCount.toLocaleString()} ignored song${ignoredCount === 1 ? "" : "s"} in the list again?`)) onResetIgnored();
+              }}
+            >Reset Ignored Songs</button>
+          </div>
         </div>
 
         <footer>

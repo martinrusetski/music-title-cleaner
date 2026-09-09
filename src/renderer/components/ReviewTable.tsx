@@ -21,6 +21,7 @@ interface Props {
   detailMatches: Set<string>;
   onHighlightedChange(ids: Set<string>): void;
   onSetChecked(ids: ReadonlySet<string>, checked: boolean): void;
+  onIgnore(ids: ReadonlySet<string>): void;
   onToggleExpanded(id: string): void;
 }
 
@@ -166,6 +167,7 @@ export function ReviewTable({
   detailMatches,
   onHighlightedChange,
   onSetChecked,
+  onIgnore,
   onToggleExpanded,
 }: Props) {
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -272,6 +274,9 @@ export function ReviewTable({
       ? `${contextMenu.targets.size.toLocaleString()} Songs`
       : `${contextEligibleCount.toLocaleString()} Eligible Song${contextEligibleCount === 1 ? "" : "s"}`
     : "Song";
+  const contextTargetLabel = contextMenu && contextMenu.targets.size > 1
+    ? `${contextMenu.targets.size.toLocaleString()} Songs`
+    : "Song";
 
   return (
     <div className={`table-shell ${dragging ? "drag-selecting" : ""}`}>
@@ -344,7 +349,7 @@ export function ReviewTable({
                     const requestedY = event.clientY || bounds.top + 18;
                     setContextMenu({
                       x: Math.max(8, Math.min(requestedX, window.innerWidth - 210)),
-                      y: Math.max(8, Math.min(requestedY, window.innerHeight - 90)),
+                      y: Math.max(8, Math.min(requestedY, window.innerHeight - 126)),
                       rowId: row.id,
                       targets,
                     });
@@ -451,6 +456,14 @@ export function ReviewTable({
               document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(contextMenu.rowId)}"]`)?.focus();
             }}
           >Uncheck {contextLabel}</button>
+          <div className="context-menu-separator" role="separator" />
+          <button
+            role="menuitem"
+            onClick={() => {
+              onIgnore(contextMenu.targets);
+              setContextMenu(null);
+            }}
+          >Ignore {contextTargetLabel}</button>
         </div>,
         document.body,
       )}

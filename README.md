@@ -12,6 +12,7 @@ A local macOS utility that scans Apple Music metadata, previews removable editio
 - Album and title collision checks plus incomplete-album safeguards
 - Dense virtualized review table with sortable and resizable columns, filtering, search, mouse and keyboard range selection, right-click batch checking, and inline explanations
 - Cleanup settings persist across app restarts; malformed or older saved settings safely merge with current defaults
+- Ignore one song or a highlighted range from the row context menu; ignored songs stay hidden per Music library until reset in Settings
 - Private local snapshots in the app's Application Support directory with restrictive permissions
 - Confirmed Apply and Restore results update the saved and visible scan immediately, so fully resolved rows leave the change list while failed or partial changes remain
 - UTF-8 CSV preview export without media paths

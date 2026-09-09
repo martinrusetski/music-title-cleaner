@@ -173,6 +173,7 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
 .row-context-menu button { width: 100%; min-height: 28px; padding: 4px 9px; border: 0; border-radius: 5px; background: transparent; color: var(--text); text-align: left; cursor: default; }
 .row-context-menu button:hover, .row-context-menu button:focus-visible { background: var(--blue); color: white; outline: none; }
 .row-context-menu button:disabled { color: var(--disabled); background: transparent; }
+.context-menu-separator { height: 1px; margin: 4px 5px; background: var(--border); }
 
 .app-footer { flex: 0 0 52px; border-top: 1px solid var(--border-strong); background: var(--surface-muted); display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 8px 13px 8px 18px; font-size: 12.5px; }
 .safe-note { color: var(--muted); margin-left: 11px; }
@@ -187,6 +188,8 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
 .settings-section + .settings-section { border-top: 1px solid var(--border); }
 .settings-section h3 { margin: 0 0 7px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
 .setting-row { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.setting-action-row { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.setting-action-row .button { flex: none; }
 .setting-copy { display: flex; flex-direction: column; gap: 3px; }
 .setting-copy strong { font-size: 13px; font-weight: 570; }
 .setting-copy small { color: var(--muted); }

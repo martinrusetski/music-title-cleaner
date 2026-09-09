@@ -6,6 +6,7 @@ import { serializePreviewCsv, toReviewRow, type ProposalRow } from "./proposals"
 import { buildApplyPlan, type ApplyPlan } from "./applyPlan";
 import { clearVisiblePreviewSelection, selectReadyForPreview, setPreviewSelection } from "./previewSelection";
 import { loadPreviewSettings, savePreviewSettings } from "./settingsPersistence";
+import { excludeIgnoredRows, loadIgnoredTrackIds, saveIgnoredTrackIds } from "./ignoredSongsPersistence";
 import { ApplyIcon, ExportIcon, HistoryIcon, RefreshIcon, SearchIcon, SettingsIcon } from "./components/Icons";
 import { ApplySheet } from "./components/ApplySheet";
 import { ReviewTable } from "./components/ReviewTable";
@@ -21,6 +22,7 @@ const STAGE_LABELS: Record<ScanProgress["stage"], string> = {
   checking: "Checking albums",
   preparing: "Preparing changes",
 };
+const EMPTY_IGNORED_TRACK_IDS = new Set<string>();
 
 function FilterButton({ label, count, active, onClick }: { label: string; count: number; active: boolean; onClick(): void }) {
   return <button className={active ? "active" : ""} aria-pressed={active} onClick={onClick}>{label}<span>{count}</span></button>;
@@ -64,6 +66,7 @@ export default function App() {
   const [applyResult, setApplyResult] = useState<ApplyResult | null>(null);
   const [needsRescan, setNeedsRescan] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [ignoredState, setIgnoredState] = useState<{ libraryId: string; persistentIds: Set<string> }>({ libraryId: "", persistentIds: new Set() });
   const startupStarted = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const deferredSearch = useDeferredValue(search.trim().toLocaleLowerCase("en-US"));
@@ -128,6 +131,13 @@ export default function App() {
     return () => worker.terminate();
   }, [scan, settings]);
   useEffect(() => {
+    if (!scan) return;
+    setIgnoredState({
+      libraryId: scan.libraryId,
+      persistentIds: loadIgnoredTrackIds(window.localStorage, scan.libraryId),
+    });
+  }, [scan?.libraryId]);
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey && event.key.toLocaleLowerCase("en-US") === "f") {
         event.preventDefault();
@@ -143,7 +153,11 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [expanded.size, highlighted.size, search, settingsOpen]);
 
-  const reviewRows = useMemo(() => proposals.map(toReviewRow), [proposals]);
+  const ignoredPersistentIds = ignoredState.libraryId === scan?.libraryId ? ignoredState.persistentIds : EMPTY_IGNORED_TRACK_IDS;
+  const reviewRows = useMemo(
+    () => excludeIgnoredRows(proposals.map(toReviewRow), ignoredPersistentIds),
+    [ignoredPersistentIds, proposals],
+  );
   const counts = useMemo(() => ({
     all: reviewRows.length,
     ready: reviewRows.filter((row) => row.status === "ready").length,
@@ -253,6 +267,33 @@ export default function App() {
     setSelected((current) => setPreviewSelection(proposals, current, ids, checked));
   };
 
+  const ignoreRows = (ids: ReadonlySet<string>) => {
+    if (!scan) return;
+    const rowsToIgnore = reviewRows.filter((row) => ids.has(row.id));
+    if (rowsToIgnore.length === 0) return;
+    const nextIgnored = new Set(ignoredPersistentIds);
+    for (const row of rowsToIgnore) nextIgnored.add(row.persistentId);
+    if (!saveIgnoredTrackIds(window.localStorage, scan.libraryId, nextIgnored)) {
+      setNotice("These songs could not be added to the ignore list.");
+      return;
+    }
+    setIgnoredState({ libraryId: scan.libraryId, persistentIds: nextIgnored });
+    setSelected((current) => new Set([...current].filter((id) => !ids.has(id))));
+    setHighlighted((current) => new Set([...current].filter((id) => !ids.has(id))));
+    setExpanded((current) => new Set([...current].filter((id) => !ids.has(id))));
+    setNotice(`${rowsToIgnore.length.toLocaleString()} song${rowsToIgnore.length === 1 ? "" : "s"} ignored.`);
+  };
+
+  const resetIgnored = () => {
+    if (!scan || ignoredPersistentIds.size === 0) return;
+    if (!saveIgnoredTrackIds(window.localStorage, scan.libraryId, new Set())) {
+      setNotice("The ignore list could not be reset.");
+      return;
+    }
+    setIgnoredState({ libraryId: scan.libraryId, persistentIds: new Set() });
+    setNotice("Ignored songs are visible again.");
+  };
+
   const exportPreview = async () => {
     const visibleIds = new Set(searched.rows.map((row) => row.id));
     const selectedRows = selected.size ? proposals.filter((row) => selected.has(row.id)) : proposals.filter((row) => visibleIds.has(row.id));
@@ -357,6 +398,7 @@ export default function App() {
             detailMatches={searched.detailMatches}
             onHighlightedChange={setHighlighted}
             onSetChecked={setChecked}
+            onIgnore={ignoreRows}
             onToggleExpanded={toggleExpanded}
           />
 
@@ -372,7 +414,7 @@ export default function App() {
       )}
 
       {notice && state === "ready" && <div className="toast" role="status">{notice}</div>}
-      <SettingsSheet open={settingsOpen} value={settings} onClose={() => setSettingsOpen(false)} onApply={updateSettings} />
+      <SettingsSheet open={settingsOpen} value={settings} ignoredCount={ignoredPersistentIds.size} onClose={() => setSettingsOpen(false)} onApply={updateSettings} onResetIgnored={resetIgnored} />
       <ApplySheet plan={applyPlan} applying={applying} progress={writerProgress} result={applyResult} onClose={() => { if (!applying) setApplyPlan(null); }} onApply={applyChanges} />
     </div>
   );
