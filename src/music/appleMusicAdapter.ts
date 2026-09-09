@@ -374,11 +374,15 @@ export function changedTrackIndices(
   return changed;
 }
 
+export function musicScanNeedsFullRefresh(previous: MusicScan): boolean {
+  return previous.tracks.some((track) => track.modificationDate === undefined);
+}
+
 export async function refreshMusicLibrary(
   previous: MusicScan,
   onProgress?: (progress: ScanProgress) => void,
 ): Promise<MusicScan> {
-  if (previous.tracks.some((track) => track.modificationDate === undefined)) {
+  if (musicScanNeedsFullRefresh(previous)) {
     return scanMusicLibrary(onProgress);
   }
 
@@ -438,7 +442,7 @@ export async function refreshMusicLibrary(
     if (position === undefined) {
       const old = oldById.get(persistentId);
       if (!old) throw new Error("This refresh is incomplete because a new track was not read.");
-      return old;
+      return old.databaseId === null ? old : { ...old, databaseId: null };
     }
     const row = changedRows[position];
     return {
@@ -481,7 +485,7 @@ export async function refreshMusicLibrary(
 /** A compact fresh read used only by the writer's final identity and collision gate. */
 export async function scanMusicSafetyState(): Promise<SafetyScan> {
   const before = await readMusicIdentity();
-  const fieldNames = ["persistentId", "name", "album", "artist", "albumArtist"] as const;
+  const fieldNames = ["persistentId", "itemId", "name", "album", "artist", "albumArtist"] as const;
   const columns = new Map<(typeof fieldNames)[number], OsaScalar[]>();
   const entries = await Promise.all(fieldNames.map(async (fieldName) => [fieldName, await readColumn(fieldName)] as const));
   for (const [fieldName, column] of entries) {
@@ -500,11 +504,13 @@ export async function scanMusicSafetyState(): Promise<SafetyScan> {
   for (let index = 0; index < before.count; index += 1) {
     const persistentId = nullableText(getColumn("persistentId")[index], "persistent ID");
     if (!persistentId) throw new Error("A track had no persistent ID during the final safety check.");
+    const itemId = nullableText(getColumn("itemId")[index], "item ID");
+    if (!itemId) throw new Error("A track had no Music item ID during the final safety check.");
     if (seen.has(persistentId)) throw new Error("Music returned a duplicate persistent ID during the final safety check.");
     seen.add(persistentId);
     tracks.push({
       persistentId,
-      libraryIndex: index + 1,
+      itemId,
       name: nullableText(getColumn("name")[index], "name") ?? "",
       album: nullableText(getColumn("album")[index], "album") ?? "",
       artist: nullableText(getColumn("artist")[index], "artist") ?? "",

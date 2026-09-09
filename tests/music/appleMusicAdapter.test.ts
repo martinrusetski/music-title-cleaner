@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { changedTrackIndices, parseOsaListOutput } from "../../src/music/appleMusicAdapter";
+import {
+  changedTrackIndices,
+  musicScanNeedsFullRefresh,
+  parseOsaListOutput,
+} from "../../src/music/appleMusicAdapter";
 import type { MusicScan } from "../../src/music/types";
 
 describe("parseOsaListOutput", () => {
@@ -52,5 +56,9 @@ describe("changedTrackIndices", () => {
 
   it("re-reads tracks without a usable modification date", () => {
     expect(changedTrackIndices(previous, ["a", "b"], [null, "date-1"], new Map([["a", true]]))).toEqual([1]);
+  });
+
+  it("does not force a full refresh only because bulk database IDs are discarded", () => {
+    expect(musicScanNeedsFullRefresh(previous)).toBe(false);
   });
 });

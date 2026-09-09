@@ -22,14 +22,35 @@ on jsonString(rawValue)
   return quote & valueText & quote
 end jsonString
 
-on resolveTrack(persistentIdentity, databaseIdentity, libraryIndex)
+on resolveTrack(persistentIdentity, itemIdentity, databaseIdentity)
   tell application "Music"
-    if libraryIndex is not "" then
-      set allTracks to every track of library playlist 1
-      set numericIndex to libraryIndex as integer
-      if numericIndex is greater than 0 and numericIndex is less than or equal to (count allTracks) then
-        set indexedTrack to item numericIndex of allTracks
-        if (persistent ID of indexedTrack as text) is persistentIdentity then return {indexedTrack, "found"}
+    if itemIdentity is not "" then
+      try
+        set numericItemIdentity to itemIdentity as integer
+      on error
+        return {missing value, "identity_mismatch"}
+      end try
+      set itemTrack to missing value
+      try
+        set itemTrack to some track of library playlist 1 whose id is numericItemIdentity
+      end try
+      if itemTrack is not missing value then
+        if (persistent ID of itemTrack as text) is not persistentIdentity then return {missing value, "identity_mismatch"}
+        return {itemTrack, "found"}
+      end if
+    end if
+    if databaseIdentity is not "" then
+      try
+        set numericDatabaseIdentity to databaseIdentity as integer
+      on error
+        return {missing value, "identity_mismatch"}
+      end try
+      set databaseMatches to (every track of library playlist 1 whose database ID is numericDatabaseIdentity)
+      if (count databaseMatches) is 1 then
+        set databaseTrack to item 1 of databaseMatches
+        if (persistent ID of databaseTrack as text) is persistentIdentity then return {databaseTrack, "found"}
+      else if (count databaseMatches) is greater than 1 then
+        return {missing value, "identity_mismatch"}
       end if
     end if
     set matches to (every track of library playlist 1 whose persistent ID is my persistentIdentity)
@@ -69,19 +90,18 @@ on resultsPayload(operationResults)
 end resultsPayload
 
 on batchPayload(argv)
-  if (count argv) is less than 7 or ((count argv) - 2) mod 5 is not 0 then error "Batch requires complete write operations."
+  if (count argv) is less than 8 or ((count argv) - 2) mod 6 is not 0 then error "Batch requires complete write operations."
   set expectedLibraryIdentity to item 2 of argv
   tell application "Music"
     set currentLibraryIdentity to persistent ID of library playlist 1
     if (id of currentLibraryIdentity) is not equal to (id of expectedLibraryIdentity) then
       set operationResults to {}
-      set operationCount to ((count argv) - 2) div 5
+      set operationCount to ((count argv) - 2) div 6
       repeat operationCount times
         set end of operationResults to my resultPayload("library_mismatch", missing value)
       end repeat
       return my resultsPayload(operationResults)
     end if
-    set libraryTrackCount to count of tracks of library playlist 1
   end tell
 
   set operationResults to {}
@@ -91,48 +111,42 @@ on batchPayload(argv)
   set argumentIndex to 3
   repeat while argumentIndex is less than or equal to (count argv)
     set persistentIdentity to item argumentIndex of argv
-    set libraryIndex to item (argumentIndex + 1) of argv
-    set fieldName to item (argumentIndex + 2) of argv
-    set expectedValue to item (argumentIndex + 3) of argv
-    set intendedValue to item (argumentIndex + 4) of argv
+    set itemIdentity to item (argumentIndex + 1) of argv
+    set databaseIdentity to item (argumentIndex + 2) of argv
+    set fieldName to item (argumentIndex + 3) of argv
+    set expectedValue to item (argumentIndex + 4) of argv
+    set intendedValue to item (argumentIndex + 5) of argv
     set operationResult to missing value
     set operationTrack to missing value
 
-    tell application "Music"
-      if libraryIndex is "" then
-        set operationResult to my resultPayload("identity_mismatch", missing value)
-      else
-        set numericIndex to libraryIndex as integer
-        if numericIndex is less than 1 or numericIndex is greater than libraryTrackCount then
-          set operationResult to my resultPayload("identity_mismatch", missing value)
+    set resolved to my resolveTrack(persistentIdentity, itemIdentity, databaseIdentity)
+    set resolutionStatus to item 2 of resolved
+    if resolutionStatus is not "found" then
+      set operationResult to my resultPayload(resolutionStatus, missing value)
+    else
+      set targetTrack to item 1 of resolved
+      tell application "Music"
+        if fieldName is "name" then
+          set currentValue to name of targetTrack
+        else if fieldName is "album" then
+          set currentValue to album of targetTrack
         else
-          set targetTrack to track numericIndex of library playlist 1
-          if (persistent ID of targetTrack as text) is not persistentIdentity then
-            set operationResult to my resultPayload("identity_mismatch", missing value)
-          else
-            if fieldName is "name" then
-              set currentValue to name of targetTrack
-            else if fieldName is "album" then
-              set currentValue to album of targetTrack
-            else
-              error "Unsupported writable field."
-            end if
-
-            if (id of currentValue) is not equal to (id of expectedValue) then
-              set operationResult to my resultPayload("stale", currentValue)
-            else
-              set operationTrack to targetTrack
-            end if
-          end if
+          error "Unsupported writable field."
         end if
-      end if
-    end tell
+
+        if (id of currentValue) is not equal to (id of expectedValue) then
+          set operationResult to my resultPayload("stale", currentValue)
+        else
+          set operationTrack to targetTrack
+        end if
+      end tell
+    end if
 
     set end of operationResults to operationResult
     set end of operationTracks to operationTrack
     set end of operationFields to fieldName
     set end of operationIntendedValues to intendedValue
-    set argumentIndex to argumentIndex + 5
+    set argumentIndex to argumentIndex + 6
   end repeat
 
   tell application "Music" to set currentLibraryIdentity to persistent ID of library playlist 1
@@ -193,9 +207,9 @@ on run argv
   set expectedLibraryIdentity to item 4 of argv
   tell application "Music" to set currentLibraryIdentity to persistent ID of library playlist 1
   if (id of currentLibraryIdentity) is not equal to (id of expectedLibraryIdentity) then return "{\"status\":\"library_mismatch\"}"
-  set libraryIndex to ""
-  if writerCommand is "write" and (count argv) is 8 then set libraryIndex to item 8 of argv
-  set resolved to my resolveTrack(persistentIdentity, databaseIdentity, libraryIndex)
+  set itemIdentity to ""
+  if writerCommand is "write" and (count argv) is 8 then set itemIdentity to item 8 of argv
+  set resolved to my resolveTrack(persistentIdentity, itemIdentity, databaseIdentity)
   set resolutionStatus to item 2 of resolved
   if resolutionStatus is not "found" then return "{\"status\":" & my jsonString(resolutionStatus) & "}"
   set targetTrack to item 1 of resolved

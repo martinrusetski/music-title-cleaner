@@ -211,12 +211,12 @@ export function refreshProposalRowState(row: ProposalRow): void {
   if (row.eligibility.state === "not_eligible") {
     row.status = "not_eligible";
     row.selectable = false;
-  } else if (ready.length > 0 && row.eligibility.state === "eligible") {
-    row.status = "ready";
-    row.selectable = true;
   } else if (review.length > 0 || row.eligibility.state === "review_needed") {
     row.status = "review_needed";
     row.selectable = false;
+  } else if (ready.length > 0 && row.eligibility.state === "eligible") {
+    row.status = "ready";
+    row.selectable = true;
   } else {
     row.status = "unchanged";
     row.selectable = false;

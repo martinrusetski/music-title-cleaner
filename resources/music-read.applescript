@@ -51,6 +51,7 @@ on run argv
       -- Each branch is one bulk Apple event. osascript's native source-format
       -- serializer is substantially faster than looping over records here.
       if fieldName is "persistentId" then return persistent ID of every track of libraryPlaylist
+      if fieldName is "itemId" then return id of every track of libraryPlaylist
       if fieldName is "databaseId" then return database ID of every track of libraryPlaylist
       if fieldName is "name" then return name of every track of libraryPlaylist
       if fieldName is "album" then return album of every track of libraryPlaylist

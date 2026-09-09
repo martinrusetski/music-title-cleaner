@@ -41,7 +41,7 @@ export interface ConditionalWriteInput {
   libraryId: string;
   persistentId: string;
   databaseId?: string;
-  libraryIndex?: number;
+  itemId?: string;
   field: MetadataField;
   expected: string;
   intended: string;
@@ -96,23 +96,29 @@ export function writeMusicFieldIfCurrent(input: ConditionalWriteInput): Promise<
     input.field,
     input.expected,
     input.intended,
-    input.libraryIndex ? String(input.libraryIndex) : "",
+    input.itemId ?? "",
   ]);
 }
 
-export function writeMusicBatchIfCurrent(inputs: readonly ConditionalWriteInput[]): Promise<ConditionalWriteResult[]> {
-  if (inputs.length === 0) return Promise.resolve([]);
-  const libraryId = inputs[0].libraryId;
+export function musicWriterBatchArguments(inputs: readonly ConditionalWriteInput[]): string[] {
+  const libraryId = inputs[0]?.libraryId;
+  if (!libraryId) throw new Error("A Music write batch cannot be empty.");
   if (inputs.some((input) => input.libraryId !== libraryId)) throw new Error("A Music write batch cannot span libraries.");
   const args = ["batch", libraryId];
   for (const input of inputs) {
     args.push(
       input.persistentId,
-      input.libraryIndex ? String(input.libraryIndex) : "",
+      input.itemId ?? "",
+      input.databaseId ?? "",
       input.field,
       input.expected,
       input.intended,
     );
   }
-  return runWriter<ConditionalWriteResult[]>(args, 60_000);
+  return args;
+}
+
+export function writeMusicBatchIfCurrent(inputs: readonly ConditionalWriteInput[]): Promise<ConditionalWriteResult[]> {
+  if (inputs.length === 0) return Promise.resolve([]);
+  return runWriter<ConditionalWriteResult[]>(musicWriterBatchArguments(inputs), 60_000);
 }

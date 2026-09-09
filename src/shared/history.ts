@@ -127,7 +127,7 @@ export function historyBatchHasIncompleteAlbumRename(batch: HistoryBatch): boole
 export interface SafetyTrackRecord {
   persistentId: string;
   databaseId?: string;
-  libraryIndex?: number;
+  itemId?: string;
   name: string;
   album: string;
   artist: string;

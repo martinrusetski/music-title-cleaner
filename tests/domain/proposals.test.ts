@@ -134,8 +134,21 @@ describe("buildProposalRows", () => {
     const ready = rows.find((row) => row.persistentId === "ready");
     expect(ready?.album.status).toBe("blocked");
     expect(ready?.title.status).toBe("ready");
-    expect(ready?.status).toBe("ready");
-    expect(ready?.selectable).toBe(true);
+    expect(ready?.status).toBe("review_needed");
+    expect(ready?.selectable).toBe(false);
+  });
+
+  it("gives review precedence when another field is ready", () => {
+    const [row] = buildProposalRows(
+      [track("mixed", "Song (Deluxe)", "Album (Live + Deluxe Edition)", "g")],
+      { validatedCandidateClasses: validated },
+    );
+
+    expect(row.title.status).toBe("ready");
+    expect(row.album.status).toBe("review");
+    expect(row.status).toBe("review_needed");
+    expect(row.selectable).toBe(false);
+    expect([...selectReadyResults([row])]).toEqual([]);
   });
 
   it("allows album cleanup when track-count metadata is incomplete", () => {
