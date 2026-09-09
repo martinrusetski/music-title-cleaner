@@ -5,6 +5,7 @@ import type { ApplyResult, WriterProgress } from "../shared/history";
 import { serializePreviewCsv, toReviewRow, type ProposalRow } from "./proposals";
 import { buildApplyPlan, type ApplyPlan } from "./applyPlan";
 import { clearVisiblePreviewSelection, selectReadyForPreview, setPreviewSelection } from "./previewSelection";
+import { loadPreviewSettings, savePreviewSettings } from "./settingsPersistence";
 import { ApplyIcon, ExportIcon, HistoryIcon, RefreshIcon, SearchIcon, SettingsIcon } from "./components/Icons";
 import { ApplySheet } from "./components/ApplySheet";
 import { ReviewTable } from "./components/ReviewTable";
@@ -46,7 +47,7 @@ export default function App() {
   const [state, setState] = useState<AppState>("loading-cache");
   const [scan, setScan] = useState<MusicScan | null>(null);
   const [proposals, setProposals] = useState<ProposalRow[]>([]);
-  const [settings, setSettings] = useState<PreviewSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<PreviewSettings>(() => loadPreviewSettings(window.localStorage));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [progress, setProgress] = useState<ScanProgress>({ stage: "connecting", completed: 0, total: 0 });
   const [error, setError] = useState("");
@@ -261,6 +262,7 @@ export default function App() {
   };
 
   const updateSettings = (next: PreviewSettings) => {
+    const saved = savePreviewSettings(window.localStorage, next);
     if (scan) {
       setState("scanning");
       setProgress({ stage: "preparing", completed: scan.tracks.length, total: scan.tracks.length });
@@ -271,7 +273,9 @@ export default function App() {
     setShowSelectedOnly(false);
     setExpanded(new Set());
     setSettingsOpen(false);
-    setNotice("Preview updated. Selection was cleared for a fresh review.");
+    setNotice(saved
+      ? "Preview updated. Selection was cleared for a fresh review."
+      : "Preview updated, but these settings could not be saved for the next restart.");
   };
 
   const reviewApply = () => {
