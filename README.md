@@ -40,6 +40,14 @@ Build the local Apple Silicon app:
 npm run build
 ```
 
+To build and install it in `/Applications`, quit Music Title Normalizer and run:
+
+```sh
+./install.sh
+```
+
+The script installs the locked dependencies, builds and verifies the app, and replaces any existing installation. It asks for an administrator password only if needed. Saved scans, settings, and history remain in Application Support.
+
 The packaged app is written to `dist/mac-arm64/Music Title Normalizer.app`. This local V1 uses an ad-hoc signature instead of a distribution certificate. Do not distribute the writer until it has a stable signing identity and the controlled live Music pilot has passed.
 
 Run the synthetic large-library benchmark:
