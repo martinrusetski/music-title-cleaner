@@ -152,7 +152,7 @@ export interface ConditionalWriteResult {
 }
 
 export type ApplyResult =
-  | { ok: true; batch: HistoryBatch }
+  | { ok: true; batch: HistoryBatch; snapshotWarning?: string }
   | { ok: false; code: "busy" | "preflight-failed" | "write-failed"; message: string; issues?: PreflightIssue[] };
 
 export type RestoreEligibility =
@@ -174,7 +174,7 @@ export type RestorePreviewResult =
   | { ok: false; message: string };
 
 export type RestoreResult =
-  | { ok: true; batch: HistoryBatch }
+  | { ok: true; batch: HistoryBatch; snapshotWarning?: string }
   | { ok: false; code: "busy" | "preflight-failed" | "restore-failed"; message: string; issues?: PreflightIssue[] };
 
 export interface WriterProgress {

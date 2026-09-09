@@ -1,6 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme } from "electron";
-import { createHash } from "node:crypto";
-import { chmod, mkdir, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -9,16 +8,18 @@ import {
   openMusic,
   scanMusicSafetyState,
   scanMusicLibrary,
+  refreshMusicLibrary,
 } from "../src/music/appleMusicAdapter.js";
+import { SnapshotStore } from "../src/music/snapshotStore.js";
 import { readMusicTrack, writeMusicBatchIfCurrent, writeMusicFieldIfCurrent } from "../src/music/appleMusicWriter.js";
 import { HistoryStore } from "../src/history/historyStore.js";
 import { WriterService } from "../src/writer/writerService.js";
 import type { ApplyRequest } from "../src/shared/history.js";
-import type { MusicScan } from "../src/music/types.js";
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
 let historyWindow: BrowserWindow | null = null;
 let historyStore: HistoryStore;
+let snapshotStore: SnapshotStore;
 let writerService: WriterService;
 let quitAfterCurrentField = false;
 let allowQuit = false;
@@ -127,18 +128,15 @@ function openHistoryWindow(): void {
   loadWindow(historyWindow, "history");
 }
 
-async function savePrivateSnapshot(scan: MusicScan): Promise<void> {
-  const snapshotsDirectory = path.join(app.getPath("userData"), "Snapshots");
-  await mkdir(snapshotsDirectory, { recursive: true, mode: 0o700 });
-  await chmod(snapshotsDirectory, 0o700);
-  const libraryKey = createHash("sha256").update(scan.libraryId).digest("hex").slice(0, 20);
-  const destination = path.join(snapshotsDirectory, `${libraryKey}.json`);
-  await writeFile(destination, JSON.stringify(scan), { encoding: "utf8", mode: 0o600 });
-  await chmod(destination, 0o600);
+function broadcastSnapshotUpdate(batch: import("../src/shared/history.js").HistoryBatch): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.webContents.isDestroyed()) window.webContents.send("music:snapshot-updated", batch);
+  }
 }
 
 app.whenReady().then(() => {
   historyStore = new HistoryStore(path.join(app.getPath("userData"), "History"));
+  snapshotStore = new SnapshotStore(path.join(app.getPath("userData"), "Snapshots"));
   historyStore.recoverInterrupted();
   writerService = new WriterService(historyStore, {
     readSafetyState: scanMusicSafetyState,
@@ -152,12 +150,19 @@ app.whenReady().then(() => {
   });
   ipcMain.handle("music:is-running", () => isMusicRunning());
   ipcMain.handle("music:open", () => openMusic());
+  ipcMain.handle("music:cached-scan", async () => {
+    try {
+      return { ok: true as const, scan: await snapshotStore.loadLatest() };
+    } catch (error) {
+      return { ok: false as const, message: error instanceof Error ? error.message : "The saved scan could not be opened." };
+    }
+  });
   ipcMain.handle("music:scan", async (event) => {
     try {
       const scan = await scanMusicLibrary((progress) => {
         if (!event.sender.isDestroyed()) event.sender.send("music:scan-progress", progress);
       });
-      await savePrivateSnapshot(scan);
+      await snapshotStore.save(scan);
       return { ok: true as const, scan };
     } catch (error) {
       const message = error instanceof Error ? error.message : "The scan could not be completed.";
@@ -165,6 +170,26 @@ app.whenReady().then(() => {
         ok: false as const,
         code: error instanceof MusicNotRunningError ? "music-not-running" : "scan-failed",
         message,
+      };
+    }
+  });
+  ipcMain.handle("music:refresh", async (event) => {
+    try {
+      const previous = await snapshotStore.loadLatest();
+      const scan = previous
+        ? await refreshMusicLibrary(previous, (progress) => {
+          if (!event.sender.isDestroyed()) event.sender.send("music:scan-progress", progress);
+        })
+        : await scanMusicLibrary((progress) => {
+          if (!event.sender.isDestroyed()) event.sender.send("music:scan-progress", progress);
+        });
+      await snapshotStore.save(scan);
+      return { ok: true as const, scan };
+    } catch (error) {
+      return {
+        ok: false as const,
+        code: error instanceof MusicNotRunningError ? "music-not-running" as const : "scan-failed" as const,
+        message: error instanceof Error ? error.message : "The library could not be updated.",
       };
     }
   });
@@ -184,6 +209,14 @@ app.whenReady().then(() => {
   ipcMain.handle("writer:apply", async (_event, request: unknown) => {
     if (!isApplyRequest(request)) return { ok: false as const, code: "preflight-failed" as const, message: "The Apply request was invalid." };
     const result = await writerService.apply(request);
+    if (result.ok) {
+      broadcastSnapshotUpdate(result.batch);
+      try {
+        await snapshotStore.apply(result.batch);
+      } catch {
+        result.snapshotWarning = "The changes succeeded, but the saved scan could not be updated. Update the library before the next Apply.";
+      }
+    }
     finishDeferredQuit();
     return result;
   });
@@ -200,6 +233,14 @@ app.whenReady().then(() => {
       return { ok: false as const, code: "preflight-failed" as const, message: "The restore request was invalid." };
     }
     const result = await writerService.restore(batchId, operationIds as string[]);
+    if (result.ok) {
+      broadcastSnapshotUpdate(result.batch);
+      try {
+        await snapshotStore.apply(result.batch);
+      } catch {
+        result.snapshotWarning = "The restore succeeded, but the saved scan could not be updated. Update the library before the next Apply.";
+      }
+    }
     finishDeferredQuit();
     return result;
   });

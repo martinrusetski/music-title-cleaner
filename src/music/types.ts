@@ -18,6 +18,7 @@ export interface MusicTrackRecord {
   trackClass: string | null;
   mediaKind: string | null;
   releaseDate: string | null;
+  modificationDate?: string | null;
   sortName: string | null;
   sortAlbum: string | null;
   trackNumber: number;

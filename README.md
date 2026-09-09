@@ -4,7 +4,7 @@ A local macOS utility that scans Apple Music metadata, previews removable editio
 
 ## V1
 
-- Explicit, user-started Music scan through a read-only AppleScript allowlist
+- A private saved scan opens immediately after restart; when Music is open, stable IDs and per-track change dates update only changed or newly added rows in the background
 - Automatic preview rules for exact terminal edition, mastering, anniversary, reissue, collector, bonus-track, and Extended Version labels, including tested compound forms
 - Partial mastering cleanup that preserves meaningful mix, edit, demo, live, attribution, and other version text in the same qualifier
 - Actionable review proposals for unrecognized mixed labels, while rows without any proposed change stay out of the table
@@ -12,6 +12,7 @@ A local macOS utility that scans Apple Music metadata, previews removable editio
 - Album and title collision checks plus incomplete-album safeguards
 - Dense virtualized review table with sortable and resizable columns, filtering, search, mouse and keyboard range selection, right-click batch checking, and inline explanations
 - Private local snapshots in the app's Application Support directory with restrictive permissions
+- Confirmed Apply and Restore results update the saved and visible scan immediately, so fully resolved rows leave the change list while failed or partial changes remain
 - UTF-8 CSV preview export without media paths
 - A single-process batched writer for checked selectable tracks, with fresh library, identity, album-integrity, and same-name checks, followed by queued setters and verified readback
 - Conditional title and album setters that verify the current value before writing and read the result back afterward

@@ -133,6 +133,23 @@ async function readColumn(fieldName: string): Promise<OsaScalar[]> {
   return parseOsaListOutput(stdout);
 }
 
+async function mapWithConcurrency<Input, Output>(
+  inputs: readonly Input[],
+  limit: number,
+  task: (input: Input) => Promise<Output>,
+): Promise<Output[]> {
+  const results = new Array<Output>(inputs.length);
+  let nextIndex = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, inputs.length) }, async () => {
+    while (nextIndex < inputs.length) {
+      const index = nextIndex;
+      nextIndex += 1;
+      results[index] = await task(inputs[index]);
+    }
+  }));
+  return results;
+}
+
 function nullableText(value: OsaScalar | undefined, fieldName: string): string | null {
   if (value === null) return null;
   if (typeof value === "string" || typeof value === "number") return String(value);
@@ -201,6 +218,7 @@ export async function scanMusicLibrary(
     "trackClass",
     "mediaKind",
     "releaseDate",
+    "modificationDate",
     "sortName",
     "sortAlbum",
     "trackNumber",
@@ -216,31 +234,33 @@ export async function scanMusicLibrary(
   let completedColumns = 0;
   onProgress?.({ stage: "reading", completed: 0, total: before.count });
 
-  for (const fieldName of fieldNames) {
-    const column = await readColumn(fieldName);
-    if (column.length !== before.count) {
-      throw new Error(`Music returned ${column.length} ${fieldName} values for the expected ${before.count}.`);
+  const readJobs = [
+    ...fieldNames.map((fieldName) => ({ fieldName, kind: "track" as const })),
+    ...(fileCount > 0 ? [
+      { fieldName: "filePersistentId", kind: "file" as const },
+      { fieldName: "fileLocation", kind: "file" as const },
+    ] : []),
+  ];
+  const loadedColumns = await mapWithConcurrency(readJobs, 4, async (job) => {
+    const column = await readColumn(job.fieldName);
+    const expected = job.kind === "track" ? before.count : fileCount;
+    if (column.length !== expected) {
+      throw new Error(`Music returned ${column.length} ${job.fieldName} values for the expected ${expected}.`);
     }
-    columns.set(fieldName, column);
     completedColumns += 1;
-    onProgress?.({
-      stage: "reading",
-      completed: Math.floor((completedColumns / columnCount) * before.count),
-      total: before.count,
-    });
+    onProgress?.({ stage: "reading", completed: Math.floor((completedColumns / columnCount) * before.count), total: before.count });
+    return [job.fieldName, column] as const;
+  });
+  for (const [fieldName, column] of loadedColumns) {
+    if (fieldNames.includes(fieldName as (typeof fieldNames)[number])) {
+      columns.set(fieldName as (typeof fieldNames)[number], column);
+    }
   }
 
   const fileLocations = new Map<string, boolean>();
   if (fileCount > 0) {
-    const fileIds = await readColumn("filePersistentId");
-    completedColumns += 1;
-    onProgress?.({ stage: "reading", completed: Math.floor((completedColumns / columnCount) * before.count), total: before.count });
-    const locations = await readColumn("fileLocation");
-    completedColumns += 1;
-    onProgress?.({ stage: "reading", completed: Math.floor((completedColumns / columnCount) * before.count), total: before.count });
-    if (fileIds.length !== fileCount || locations.length !== fileCount) {
-      throw new Error("Music returned incomplete local-file evidence.");
-    }
+    const fileIds = loadedColumns.find(([name]) => name === "filePersistentId")?.[1] ?? [];
+    const locations = loadedColumns.find(([name]) => name === "fileLocation")?.[1] ?? [];
     for (let index = 0; index < fileCount; index += 1) {
       const persistentId = nullableText(fileIds[index], "file persistent ID");
       if (persistentId) fileLocations.set(persistentId, locations[index] !== null);
@@ -265,6 +285,7 @@ export async function scanMusicLibrary(
       trackClass: nullableText(getColumn("trackClass")[index], "track class"),
       mediaKind: nullableText(getColumn("mediaKind")[index], "media kind"),
       releaseDate: nullableText(getColumn("releaseDate")[index], "release date"),
+      modificationDate: nullableText(getColumn("modificationDate")[index], "modification date"),
       sortName: nullableText(getColumn("sortName")[index], "sort name"),
       sortAlbum: nullableText(getColumn("sortAlbum")[index], "sort album"),
       trackNumber: numericValue(getColumn("trackNumber")[index], "track number"),
@@ -307,6 +328,154 @@ export async function scanMusicLibrary(
     scannedAt: new Date().toISOString(),
     tracks: uniqueRows,
   };
+}
+
+type SelectedRow = Array<string | null>;
+
+async function readSelectedRows(indices: readonly number[]): Promise<SelectedRow[]> {
+  return runReadCommand<SelectedRow[]>(["rows", ...indices.map(String)]);
+}
+
+function selectedNumber(value: string | null | undefined, fieldName: string): number {
+  if (value === null) return 0;
+  if (typeof value === "string") {
+    const parsed = Number(value.replace(",", "."));
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  throw new Error(`Music returned an invalid ${fieldName} value for a changed track.`);
+}
+
+function selectedBoolean(value: string | null | undefined, fieldName: string): boolean {
+  if (value === null || value === "false") return false;
+  if (value === "true") return true;
+  throw new Error(`Music returned an invalid ${fieldName} value for a changed track.`);
+}
+
+export function changedTrackIndices(
+  previous: MusicScan,
+  persistentIds: readonly OsaScalar[],
+  modificationDates: readonly OsaScalar[],
+  fileLocations: ReadonlyMap<string, boolean>,
+): number[] {
+  const previousById = new Map(previous.tracks.flatMap((track) => track.persistentId ? [[track.persistentId, track] as const] : []));
+  const changed: number[] = [];
+  for (let index = 0; index < persistentIds.length; index += 1) {
+    const persistentId = nullableText(persistentIds[index], "persistent ID");
+    if (!persistentId) {
+      changed.push(index + 1);
+      continue;
+    }
+    const old = previousById.get(persistentId);
+    const modificationDate = nullableText(modificationDates[index], "modification date");
+    if (!old || modificationDate === null || old.modificationDate !== modificationDate || old.hasLocation !== (fileLocations.get(persistentId) ?? false)) {
+      changed.push(index + 1);
+    }
+  }
+  return changed;
+}
+
+export async function refreshMusicLibrary(
+  previous: MusicScan,
+  onProgress?: (progress: ScanProgress) => void,
+): Promise<MusicScan> {
+  if (previous.tracks.some((track) => track.modificationDate === undefined)) {
+    return scanMusicLibrary(onProgress);
+  }
+
+  onProgress?.({ stage: "connecting", completed: 0, total: 0 });
+  const before = await readCapability();
+  if (before.libraryId !== previous.libraryId) return scanMusicLibrary(onProgress);
+  const enumeratedCount = before.collections.reduce((total, collection) => total + collection.count, 0);
+  if (enumeratedCount !== before.count) {
+    throw new Error(`Music reports ${before.count} tracks, but only ${enumeratedCount} belong to readable track classes.`);
+  }
+  const fileCount = before.collections.find((entry) => entry.kind === "file")?.count ?? 0;
+  onProgress?.({ stage: "reading", completed: 0, total: before.count });
+  const fingerprintFields = ["persistentId", "modificationDate", ...(fileCount > 0 ? ["filePersistentId", "fileLocation"] : [])];
+  const fingerprintEntries = await mapWithConcurrency(fingerprintFields, 4, async (fieldName) => [fieldName, await readColumn(fieldName)] as const);
+  const fingerprints = new Map(fingerprintEntries);
+  const persistentIds = fingerprints.get("persistentId") ?? [];
+  const modificationDates = fingerprints.get("modificationDate") ?? [];
+  if (persistentIds.length !== before.count || modificationDates.length !== before.count) {
+    throw new Error("Music returned incomplete track-change information.");
+  }
+
+  const fileIds = fingerprints.get("filePersistentId") ?? [];
+  const locations = fingerprints.get("fileLocation") ?? [];
+  if (fileIds.length !== fileCount || locations.length !== fileCount) throw new Error("Music returned incomplete local-file evidence.");
+  const fileLocations = new Map<string, boolean>();
+  for (let index = 0; index < fileCount; index += 1) {
+    const persistentId = nullableText(fileIds[index], "file persistent ID");
+    if (persistentId) fileLocations.set(persistentId, locations[index] !== null);
+  }
+
+  const changedIndices = changedTrackIndices(previous, persistentIds, modificationDates, fileLocations);
+  const fullScanThreshold = Math.min(50, Math.max(10, Math.floor(before.count * 0.001)));
+  if (changedIndices.length > fullScanThreshold) return scanMusicLibrary(onProgress);
+
+  let changedRows: SelectedRow[] = [];
+  if (changedIndices.length > 0) {
+    changedRows = await readSelectedRows(changedIndices);
+    if (changedRows.length !== changedIndices.length || changedRows.some((row) => !Array.isArray(row) || row.length !== 17)) {
+      throw new Error("Music returned incomplete metadata for changed tracks.");
+    }
+    const verifiedModificationDates = changedRows.map((row) => row[16]);
+    const expectedModificationDates = changedIndices.map((libraryIndex) => modificationDates[libraryIndex - 1]);
+    if (!columnsMatch(expectedModificationDates, verifiedModificationDates)) {
+      throw new Error("This refresh is incomplete because changed tracks were edited while they were being read.");
+    }
+  }
+
+  const oldById = new Map(previous.tracks.flatMap((track) => track.persistentId ? [[track.persistentId, track] as const] : []));
+  const changedPosition = new Map(changedIndices.map((libraryIndex, position) => [libraryIndex - 1, position]));
+  const seen = new Set<string>();
+  const tracks: MusicTrackRecord[] = persistentIds.map((rawId, index) => {
+    const persistentId = nullableText(rawId, "persistent ID");
+    if (!persistentId) throw new Error("This refresh is incomplete because a track had no stable identity.");
+    if (seen.has(persistentId)) throw new Error("This refresh is incomplete because Music returned a duplicate persistent ID.");
+    seen.add(persistentId);
+    const position = changedPosition.get(index);
+    if (position === undefined) {
+      const old = oldById.get(persistentId);
+      if (!old) throw new Error("This refresh is incomplete because a new track was not read.");
+      return old;
+    }
+    const row = changedRows[position];
+    return {
+      persistentId,
+      databaseId: null,
+      name: row[0],
+      album: row[1],
+      artist: row[2],
+      albumArtist: row[3],
+      cloudStatus: row[4],
+      trackClass: row[5],
+      mediaKind: row[6],
+      releaseDate: row[7],
+      modificationDate: nullableText(modificationDates[index], "modification date"),
+      sortName: row[8],
+      sortAlbum: row[9],
+      trackNumber: selectedNumber(row[10], "track number"),
+      discNumber: selectedNumber(row[11], "disc number"),
+      trackCount: selectedNumber(row[12], "track count"),
+      discCount: selectedNumber(row[13], "disc count"),
+      duration: selectedNumber(row[14], "duration"),
+      compilation: selectedBoolean(row[15], "compilation"),
+      hasLocation: fileLocations.get(persistentId) ?? false,
+    };
+  });
+
+  onProgress?.({ stage: "checking", completed: tracks.length, total: before.count });
+  const [after, afterPersistentIds] = await Promise.all([readCapability(), readColumn("persistentId")]);
+  if (
+    before.libraryId !== after.libraryId ||
+    before.count !== after.count ||
+    JSON.stringify(before.collections) !== JSON.stringify(after.collections) ||
+    !columnsMatch(persistentIds, afterPersistentIds)
+  ) {
+    throw new Error("This refresh is incomplete because the Music library changed while it was being read.");
+  }
+  return { libraryId: before.libraryId, scannedAt: new Date().toISOString(), tracks };
 }
 
 /** A compact fresh read used only by the writer's final identity and collision gate. */

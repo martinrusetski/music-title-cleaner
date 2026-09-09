@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { MusicScan, ScanProgress } from "../music/types";
+import { applyHistoryBatchToScan } from "../music/scanReconciliation";
 import type { ApplyResult, WriterProgress } from "../shared/history";
 import { serializePreviewCsv, toReviewRow, type ProposalRow } from "./proposals";
 import { buildApplyPlan, type ApplyPlan } from "./applyPlan";
@@ -10,7 +11,7 @@ import { ReviewTable } from "./components/ReviewTable";
 import { SettingsSheet } from "./components/SettingsSheet";
 import { DEFAULT_SETTINGS, type PreviewSettings, type ReviewRow } from "./viewTypes";
 
-type AppState = "idle" | "needs-music" | "scanning" | "ready" | "failed";
+type AppState = "loading-cache" | "idle" | "needs-music" | "scanning" | "ready" | "failed";
 type Filter = "all" | "ready" | "review" | "not-eligible";
 
 const STAGE_LABELS: Record<ScanProgress["stage"], string> = {
@@ -42,7 +43,7 @@ function EmptyState({ state, error, onScan, onOpenMusic }: { state: AppState; er
 }
 
 export default function App() {
-  const [state, setState] = useState<AppState>("idle");
+  const [state, setState] = useState<AppState>("loading-cache");
   const [scan, setScan] = useState<MusicScan | null>(null);
   const [proposals, setProposals] = useState<ProposalRow[]>([]);
   const [settings, setSettings] = useState<PreviewSettings>(DEFAULT_SETTINGS);
@@ -61,11 +62,49 @@ export default function App() {
   const [writerProgress, setWriterProgress] = useState<WriterProgress | null>(null);
   const [applyResult, setApplyResult] = useState<ApplyResult | null>(null);
   const [needsRescan, setNeedsRescan] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const startupStarted = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const deferredSearch = useDeferredValue(search.trim().toLocaleLowerCase("en-US"));
 
   useEffect(() => window.musicNormalizer.onScanProgress(setProgress), []);
   useEffect(() => window.musicNormalizer.onWriterProgress(setWriterProgress), []);
+  useEffect(() => window.musicNormalizer.onSnapshotUpdated((batch) => {
+    setScan((current) => current ? applyHistoryBatchToScan(current, batch) : current);
+    setSelected(new Set());
+    setHighlighted(new Set());
+  }), []);
+  useEffect(() => {
+    if (startupStarted.current) return;
+    startupStarted.current = true;
+    let cancelled = false;
+    void (async () => {
+      const cached = await window.musicNormalizer.loadCachedScan();
+      if (cancelled) return;
+      if (!cached.ok) {
+        setError(cached.message);
+        setState("idle");
+        return;
+      }
+      if (!cached.scan) {
+        setState("idle");
+        return;
+      }
+      setScan(cached.scan);
+      if (!(await window.musicNormalizer.isMusicRunning()) || cancelled) return;
+      setRefreshing(true);
+      const refreshed = await window.musicNormalizer.refresh();
+      if (cancelled) return;
+      setRefreshing(false);
+      if (refreshed.ok) {
+        setScan(refreshed.scan);
+        setSelected(new Set());
+        setHighlighted(new Set());
+      }
+      else setNotice(`The saved scan is available, but Music could not update it: ${refreshed.message}`);
+    })();
+    return () => { cancelled = true; };
+  }, []);
   useEffect(() => {
     if (!scan) return;
     const worker = new Worker(new URL("./proposalWorker.ts", import.meta.url), { type: "module" });
@@ -143,7 +182,24 @@ export default function App() {
     setError("");
     setNotice("");
     if (!(await window.musicNormalizer.isMusicRunning())) {
-      setState("needs-music");
+      if (scan) setNotice("Open Music before updating the saved scan.");
+      else setState("needs-music");
+      return;
+    }
+    if (scan) {
+      setRefreshing(true);
+      setProgress({ stage: "connecting", completed: 0, total: scan.tracks.length });
+      const result = await window.musicNormalizer.refresh();
+      setRefreshing(false);
+      if (!result.ok) {
+        setNotice(`The saved scan is still available, but it could not be updated: ${result.message}`);
+        return;
+      }
+      setScan(result.scan);
+      setSelected(new Set());
+      setHighlighted(new Set());
+      setNeedsRescan(false);
+      setNotice("Library updated.");
       return;
     }
     setState("scanning");
@@ -234,9 +290,10 @@ export default function App() {
     setApplying(false);
     setApplyResult(result);
     if (result.ok) {
-      setNeedsRescan(true);
+      setScan((current) => current ? applyHistoryBatchToScan(current, result.batch) : current);
+      setNeedsRescan(Boolean(result.snapshotWarning));
       setSelected(new Set());
-      setNotice(result.batch.status === "completed" ? "Changes were confirmed and saved in History." : "The batch finished with items that need attention. Open History for details.");
+      setNotice(result.snapshotWarning ?? (result.batch.status === "completed" ? "Changes were confirmed and saved in History." : "The batch finished with items that need attention. Open History for details."));
     }
   };
 
@@ -248,11 +305,17 @@ export default function App() {
         <div className="title-actions">
           <button className="icon-button" aria-label="History" title="History" onClick={() => window.musicNormalizer.openHistory()}><HistoryIcon /></button>
           <button className="icon-button" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}><SettingsIcon /></button>
-          <button className="button scan-button" disabled={state === "scanning"} onClick={startScan}><RefreshIcon />{scan ? "Scan Again" : "Scan Library"}</button>
+          <button className="button scan-button" disabled={state === "scanning" || state === "loading-cache" || refreshing} onClick={startScan}><RefreshIcon />{refreshing ? "Updating…" : scan ? "Update Library" : "Scan Library"}</button>
         </div>
       </header>
 
-      {state === "scanning" ? (
+      {state === "loading-cache" ? (
+        <main className="scan-state">
+          <div className="spinner" aria-hidden="true" />
+          <h1>Opening saved scan</h1>
+          <p>Loading your last library preview…</p>
+        </main>
+      ) : state === "scanning" ? (
         <main className="scan-state">
           <div className="spinner" aria-hidden="true" />
           <h1>{STAGE_LABELS[progress.stage]}</h1>
@@ -298,7 +361,7 @@ export default function App() {
             <div className="footer-actions">
               {selected.size > 0 && <button className="button" aria-pressed={showSelectedOnly} onClick={() => { setFilter("all"); setSearch(""); setShowSelectedOnly((current) => !current); }}>{showSelectedOnly ? "Show All" : "Show Checked"}</button>}
               <button className="button" disabled={searched.rows.length === 0 && selected.size === 0} onClick={exportPreview}><ExportIcon />Export Preview</button>
-              <button className="button primary" disabled={selected.size === 0 || needsRescan} onClick={reviewApply}><ApplyIcon />{needsRescan ? "Scan Again to Apply" : "Review & Apply"}</button>
+              <button className="button primary" disabled={selected.size === 0 || needsRescan || refreshing} onClick={reviewApply}><ApplyIcon />{refreshing ? "Updating Library" : needsRescan ? "Scan Again to Apply" : "Review & Apply"}</button>
             </div>
           </footer>
         </main>

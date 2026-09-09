@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseOsaListOutput } from "../../src/music/appleMusicAdapter";
+import { changedTrackIndices, parseOsaListOutput } from "../../src/music/appleMusicAdapter";
+import type { MusicScan } from "../../src/music/types";
 
 describe("parseOsaListOutput", () => {
   it("decodes native OSA lists without losing punctuation, Unicode, or control characters", () => {
@@ -23,5 +24,33 @@ describe("parseOsaListOutput", () => {
     expect(() => parseOsaListOutput('{"one"} unexpected')).toThrow(/trailing/u);
     expect(() => parseOsaListOutput('{"unterminated}')).toThrow(/string/u);
     expect(() => parseOsaListOutput("{")).toThrow(/list/u);
+  });
+});
+
+describe("changedTrackIndices", () => {
+  const previous: MusicScan = {
+    libraryId: "library",
+    scannedAt: "2026-09-09T00:00:00.000Z",
+    tracks: [
+      { persistentId: "a", databaseId: null, name: "A", album: "Album", artist: "Artist", albumArtist: "Artist", cloudStatus: "matched", trackClass: "file track", mediaKind: "song", releaseDate: null, modificationDate: "date-1", sortName: null, sortAlbum: null, trackNumber: 1, discNumber: 1, trackCount: 2, discCount: 1, duration: 180, compilation: false, hasLocation: true },
+      { persistentId: "b", databaseId: null, name: "B", album: "Album", artist: "Artist", albumArtist: "Artist", cloudStatus: "matched", trackClass: "file track", mediaKind: "song", releaseDate: null, modificationDate: "date-1", sortName: null, sortAlbum: null, trackNumber: 2, discNumber: 1, trackCount: 2, discCount: 1, duration: 180, compilation: false, hasLocation: false },
+    ],
+  };
+
+  it("returns one-based positions for changed and new tracks", () => {
+    expect(changedTrackIndices(
+      previous,
+      ["a", "b", "c"],
+      ["date-1", "date-2", "date-1"],
+      new Map([["a", true]]),
+    )).toEqual([2, 3]);
+  });
+
+  it("detects location availability changes even when metadata did not change", () => {
+    expect(changedTrackIndices(previous, ["a", "b"], ["date-1", "date-1"], new Map())).toEqual([1]);
+  });
+
+  it("re-reads tracks without a usable modification date", () => {
+    expect(changedTrackIndices(previous, ["a", "b"], [null, "date-1"], new Map([["a", true]]))).toEqual([1]);
   });
 });

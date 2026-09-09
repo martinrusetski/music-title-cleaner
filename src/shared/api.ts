@@ -13,10 +13,16 @@ export type ScanResult =
   | { ok: true; scan: MusicScan }
   | { ok: false; code: "music-not-running" | "scan-failed"; message: string };
 
+export type CachedScanResult =
+  | { ok: true; scan: MusicScan | null }
+  | { ok: false; message: string };
+
 export interface MusicNormalizerApi {
   isMusicRunning(): Promise<boolean>;
   openMusic(): Promise<void>;
+  loadCachedScan(): Promise<CachedScanResult>;
   scan(): Promise<ScanResult>;
+  refresh(): Promise<ScanResult>;
   onScanProgress(listener: (progress: ScanProgress) => void): () => void;
   exportPreview(csv: string): Promise<
     | { ok: true; filePath: string }
@@ -24,6 +30,7 @@ export interface MusicNormalizerApi {
   >;
   apply(request: ApplyRequest): Promise<ApplyResult>;
   onWriterProgress(listener: (progress: WriterProgress) => void): () => void;
+  onSnapshotUpdated(listener: (batch: HistoryBatch) => void): () => void;
   openHistory(): Promise<void>;
   listHistory(): Promise<HistoryBatch[]>;
   previewRestore(batchId: string, operationIds?: string[]): Promise<RestorePreviewResult>;

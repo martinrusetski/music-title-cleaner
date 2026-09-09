@@ -60,6 +60,7 @@ on run argv
       if fieldName is "trackClass" then return class of every track of libraryPlaylist
       if fieldName is "mediaKind" then return media kind of every track of libraryPlaylist
       if fieldName is "releaseDate" then return release date of every track of libraryPlaylist
+      if fieldName is "modificationDate" then return modification date of every track of libraryPlaylist
       if fieldName is "sortName" then return sort name of every track of libraryPlaylist
       if fieldName is "sortAlbum" then return sort album of every track of libraryPlaylist
       if fieldName is "trackNumber" then return track number of every track of libraryPlaylist
@@ -75,6 +76,24 @@ on run argv
       if fieldName is "fileLocation" then return location of every file track of libraryPlaylist
 
       error "Unsupported read column."
+    end if
+
+    if readCommand is "rows" then
+      if (count of argv) is less than 2 then error "Rows requires at least one track index."
+      set allTracks to every track of libraryPlaylist
+      set rowTexts to {}
+      repeat with argumentIndex from 2 to count of argv
+        set trackIndex to (item argumentIndex of argv) as integer
+        if trackIndex is less than 1 or trackIndex is greater than count of allTracks then error "A selected track index is outside the library."
+        set targetTrack to item trackIndex of allTracks
+        set rowText to "[" & my jsonString(name of targetTrack) & "," & my jsonString(album of targetTrack) & "," & my jsonString(artist of targetTrack) & "," & my jsonString(album artist of targetTrack) & "," & my jsonString(cloud status of targetTrack) & "," & my jsonString(class of targetTrack) & "," & my jsonString(media kind of targetTrack) & "," & my jsonString(release date of targetTrack) & "," & my jsonString(sort name of targetTrack) & "," & my jsonString(sort album of targetTrack) & "," & my jsonString(track number of targetTrack) & "," & my jsonString(disc number of targetTrack) & "," & my jsonString(track count of targetTrack) & "," & my jsonString(disc count of targetTrack) & "," & my jsonString(duration of targetTrack) & "," & my jsonString(compilation of targetTrack) & "," & my jsonString(modification date of targetTrack) & "]"
+        set end of rowTexts to rowText
+      end repeat
+      set previousDelimiters to AppleScript's text item delimiters
+      set AppleScript's text item delimiters to ","
+      set resultText to rowTexts as text
+      set AppleScript's text item delimiters to previousDelimiters
+      return "[" & resultText & "]"
     end if
   end tell
 
