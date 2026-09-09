@@ -74,9 +74,9 @@ describe("WriterService", () => {
     history.close();
   });
 
-  it("dispatches many operations through one Music batch", async () => {
+  it("keeps large Music writes in bounded batches and journals each boundary", async () => {
     const history = createStore();
-    const tracks = Array.from({ length: 24 }, (_, index) => ({
+    const tracks = Array.from({ length: 64 }, (_, index) => ({
       persistentId: `track-${index}`,
       databaseId: String(index),
       libraryIndex: index + 1,
@@ -101,7 +101,8 @@ describe("WriterService", () => {
         title: { original: track.name, intended: track.name.replace(" (Deluxe)", "") },
       })),
     };
-    let batchCalls = 0;
+    const batchSizes: number[] = [];
+    const sendingCounts: number[] = [];
     const progress: number[] = [];
     const adapter = completeAdapter({
       readSafetyState: async () => ({ libraryId: "library", tracks }),
@@ -109,13 +110,68 @@ describe("WriterService", () => {
       writeIfCurrent: async () => { throw new Error("Per-field writer should not run"); },
     }) as MusicMutationAdapter & { writeBatchIfCurrent(inputs: unknown[]): Promise<Array<{ status: "applied"; value: string }>> };
     adapter.writeBatchIfCurrent = async (inputs) => {
-      batchCalls += 1;
-      return inputs.map((_, index) => ({ status: "applied", value: request.tracks[index].title!.intended }));
+      batchSizes.push(inputs.length);
+      sendingCounts.push(history.list()[0].operations.filter((operation) => operation.status === "sending").length);
+      return inputs.map((input) => ({ status: "applied", value: (input as { intended: string }).intended }));
     };
     const result = await new WriterService(history, adapter, (update) => progress.push(update.completed)).apply(request);
-    expect(batchCalls).toBe(1);
-    expect(progress).toEqual([0, ...Array.from({ length: 24 }, (_, index) => index + 1)]);
+    expect(batchSizes).toEqual([25, 25, 14]);
+    expect(sendingCounts).toEqual([25, 25, 14]);
+    expect(progress).toEqual([0, ...Array.from({ length: 64 }, (_, index) => index + 1)]);
     expect(result).toMatchObject({ ok: true, batch: { status: "completed" } });
+    history.close();
+  });
+
+  it("stops after the active bounded batch instead of dispatching the remainder", async () => {
+    const history = createStore();
+    const tracks = Array.from({ length: 30 }, (_, index) => ({
+      persistentId: `track-${index}`,
+      databaseId: String(index),
+      libraryIndex: index + 1,
+      name: `Song ${index} (Deluxe)`,
+      album: "Album",
+      artist: "Artist",
+      albumArtist: "Artist",
+    }));
+    const request: ApplyRequest = {
+      automaticRules: [...DEFAULT_NORMALIZER_SETTINGS.automaticRules],
+      libraryId: "library",
+      tracks: tracks.map((track) => ({
+        persistentId: track.persistentId,
+        databaseId: track.databaseId,
+        artist: track.artist,
+        albumArtist: track.albumArtist,
+        albumGroupId: "group",
+        currentTitle: track.name,
+        currentAlbum: track.album,
+        title: { original: track.name, intended: track.name.replace(" (Deluxe)", "") },
+      })),
+    };
+    const batchSizes: number[] = [];
+    let writer: WriterService;
+    const adapter = completeAdapter({
+      readSafetyState: async () => ({ libraryId: "library", tracks }),
+      readTrack: async () => null,
+      writeIfCurrent: async () => { throw new Error("Per-field writer should not run"); },
+    }) as MusicMutationAdapter & { writeBatchIfCurrent(inputs: Array<{ intended: string }>): Promise<Array<{ status: "applied"; value: string }>> };
+    adapter.writeBatchIfCurrent = async (inputs) => {
+      batchSizes.push(inputs.length);
+      writer.requestStopAfterCurrent();
+      return inputs.map((input) => ({ status: "applied", value: input.intended }));
+    };
+    writer = new WriterService(history, adapter);
+    const result = await writer.apply(request);
+    expect(batchSizes).toEqual([25]);
+    expect(result).toMatchObject({
+      ok: true,
+      batch: {
+        status: "partial",
+        operations: [
+          ...Array.from({ length: 25 }, () => expect.objectContaining({ status: "applied" })),
+          ...Array.from({ length: 5 }, () => expect.objectContaining({ status: "skipped" })),
+        ],
+      },
+    });
     history.close();
   });
 

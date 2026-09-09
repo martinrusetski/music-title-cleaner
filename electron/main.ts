@@ -22,7 +22,7 @@ let historyWindow: BrowserWindow | null = null;
 let historyStore: HistoryStore;
 let snapshotStore: SnapshotStore;
 let writerService: WriterService;
-let quitAfterCurrentField = false;
+let quitAfterCurrentGroup = false;
 let allowQuit = false;
 
 function isApplyRequest(value: unknown): value is ApplyRequest {
@@ -63,7 +63,7 @@ app.on("second-instance", () => {
 });
 
 function finishDeferredQuit(): void {
-  if (!quitAfterCurrentField) return;
+  if (!quitAfterCurrentGroup) return;
   allowQuit = true;
   app.quit();
 }
@@ -273,13 +273,13 @@ app.on("before-quit", (event) => {
     type: "warning",
     title: "Changes are still being written",
     message: "Music Title Normalizer is finishing the current batch.",
-    detail: "Keep the app open, or quit automatically after Music finishes this batch.",
-    buttons: ["Keep Working", "Quit After Batch Finishes"],
+    detail: "Keep the app open, or quit automatically after Music finishes the current group of changes.",
+    buttons: ["Keep Working", "Quit After Current Group"],
     defaultId: 0,
     cancelId: 0,
   });
   if (choice === 1) {
-    quitAfterCurrentField = true;
+    quitAfterCurrentGroup = true;
     writerService.requestStopAfterCurrent();
   } else if (BrowserWindow.getAllWindows().length === 0) {
     createWindow();

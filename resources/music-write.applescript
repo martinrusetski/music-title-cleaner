@@ -81,7 +81,7 @@ on batchPayload(argv)
       end repeat
       return my resultsPayload(operationResults)
     end if
-    set allTracks to every track of library playlist 1
+    set libraryTrackCount to count of tracks of library playlist 1
   end tell
 
   set operationResults to {}
@@ -103,10 +103,10 @@ on batchPayload(argv)
         set operationResult to my resultPayload("identity_mismatch", missing value)
       else
         set numericIndex to libraryIndex as integer
-        if numericIndex is less than 1 or numericIndex is greater than (count allTracks) then
+        if numericIndex is less than 1 or numericIndex is greater than libraryTrackCount then
           set operationResult to my resultPayload("identity_mismatch", missing value)
         else
-          set targetTrack to item numericIndex of allTracks
+          set targetTrack to track numericIndex of library playlist 1
           if (persistent ID of targetTrack as text) is not persistentIdentity then
             set operationResult to my resultPayload("identity_mismatch", missing value)
           else

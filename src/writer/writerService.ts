@@ -18,6 +18,8 @@ import {
 } from "../shared/history.js";
 import { applyRequestFromRestore, preflightApply } from "./preflight.js";
 
+const MUSIC_WRITE_BATCH_SIZE = 25;
+
 function fieldValue(track: { name: string; album: string }, field: MetadataField): string {
   return field === "name" ? track.name : track.album;
 }
@@ -393,39 +395,58 @@ export class WriterService {
       return;
     }
 
-    for (const operation of operations) {
-      if (restoring) operation.restoreStatus = "sending";
-      else operation.status = "sending";
-    }
-    this.save(batch);
     this.onProgress?.({ phase: restoring ? "restoring" : "applying", completed: 0, total: operations.length });
-    try {
-      const results = await this.adapter.writeBatchIfCurrent(operations.map((operation) => ({
-        libraryId: batch.libraryId,
-        persistentId: operation.persistentId,
-        databaseId: operation.databaseId,
-        libraryIndex: libraryIndexById.get(operation.persistentId),
-        field: operation.field,
-        expected: expectedValue(operation),
-        intended: intendedValue(operation),
-      })));
-      for (let index = 0; index < operations.length; index += 1) {
-        const operation = operations[index];
-        const result = results[index];
-        if (result) {
-          this.recordOperationResult(operation, result, intendedValue(operation), restoring);
-        } else if (restoring) {
-          operation.restoreStatus = "unknown";
-          operation.restoreError = "Music returned an incomplete batch result.";
-        } else {
-          operation.status = "unknown";
-          operation.error = "Music returned an incomplete batch result.";
-        }
-        this.onProgress?.({ phase: restoring ? "restoring" : "applying", completed: index + 1, total: operations.length });
+    for (let offset = 0; offset < operations.length; offset += MUSIC_WRITE_BATCH_SIZE) {
+      if (this.stopRequested) {
+        this.stopPending(batch, restoring, "Stopped before the next group of fields.");
+        break;
+      }
+
+      const chunk = operations.slice(offset, offset + MUSIC_WRITE_BATCH_SIZE);
+      for (const operation of chunk) {
+        if (restoring) operation.restoreStatus = "sending";
+        else operation.status = "sending";
       }
       this.save(batch);
-    } catch (error) {
-      await this.reconcileBatchError(batch, operations, intendedValue, restoring, error);
+
+      try {
+        const results = await this.adapter.writeBatchIfCurrent(chunk.map((operation) => ({
+          libraryId: batch.libraryId,
+          persistentId: operation.persistentId,
+          databaseId: operation.databaseId,
+          libraryIndex: libraryIndexById.get(operation.persistentId),
+          field: operation.field,
+          expected: expectedValue(operation),
+          intended: intendedValue(operation),
+        })));
+        for (let index = 0; index < chunk.length; index += 1) {
+          const operation = chunk[index];
+          const result = results[index];
+          if (result) {
+            this.recordOperationResult(operation, result, intendedValue(operation), restoring);
+          } else if (restoring) {
+            operation.restoreStatus = "unknown";
+            operation.restoreError = "Music returned an incomplete batch result.";
+          } else {
+            operation.status = "unknown";
+            operation.error = "Music returned an incomplete batch result.";
+          }
+        }
+        this.save(batch);
+      } catch (error) {
+        await this.reconcileBatchError(batch, chunk, intendedValue, restoring, error);
+      }
+
+      for (let index = 0; index < chunk.length; index += 1) {
+        this.onProgress?.({ phase: restoring ? "restoring" : "applying", completed: offset + index + 1, total: operations.length });
+      }
+      const uncertain = chunk.some((operation) => restoring
+        ? operation.restoreStatus === "unknown"
+        : operation.status === "unknown");
+      if (uncertain || this.stopRequested) {
+        this.stopPending(batch, restoring, uncertain ? "Music did not confirm the previous group of fields." : "Stopped after the current group of fields.");
+        break;
+      }
     }
   }
 

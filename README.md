@@ -16,7 +16,7 @@ A local macOS utility that scans Apple Music metadata, previews removable editio
 - Private local snapshots in the app's Application Support directory with restrictive permissions
 - Confirmed Apply and Restore results update the saved and visible scan immediately, so fully resolved rows leave the change list while failed or partial changes remain
 - UTF-8 CSV preview export without media paths
-- A single-process batched writer for checked selectable tracks, with fresh library, identity, album-integrity, and same-name checks, followed by queued setters and verified readback
+- A bounded batched writer for checked selectable tracks, with fresh library, identity, album-integrity, and same-name checks, followed by small queued setter groups and verified readback between groups
 - Conditional title and album setters that verify the current value before writing and read the result back afterward
 - Durable private SQLite history written before each Apple Music command, with interrupted-operation recovery
 - A separate History window with guarded track-level restore; values changed after cleanup are never overwritten automatically, and incomplete album renames remain recoverable

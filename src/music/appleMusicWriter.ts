@@ -14,13 +14,27 @@ const SCRIPT_PATH = process.versions.electron && !process.defaultApp && packaged
   ? path.join(packagedResources, "music-write.applescript")
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../resources/music-write.applescript");
 
+export function musicWriterFailureMessage(error: unknown): string {
+  if (!error || typeof error !== "object") return "Music automation did not complete.";
+  const failure = error as { killed?: boolean; signal?: string; stderr?: string };
+  if (failure.killed || failure.signal) return "Music automation exceeded its time limit.";
+  const appleScriptCode = failure.stderr?.match(/\((-?\d+)\)\s*$/u)?.[1];
+  return appleScriptCode
+    ? `Music automation failed (AppleScript error ${appleScriptCode}).`
+    : "Music automation did not complete.";
+}
+
 async function runWriter<T>(args: readonly string[], timeout = 30_000): Promise<T> {
-  const { stdout } = await execFileAsync("/usr/bin/osascript", [SCRIPT_PATH, ...args], {
-    encoding: "utf8",
-    maxBuffer: 4 * 1024 * 1024,
-    timeout,
-  });
-  return JSON.parse(stdout.trim()) as T;
+  try {
+    const { stdout } = await execFileAsync("/usr/bin/osascript", [SCRIPT_PATH, ...args], {
+      encoding: "utf8",
+      maxBuffer: 4 * 1024 * 1024,
+      timeout,
+    });
+    return JSON.parse(stdout.trim()) as T;
+  } catch (error) {
+    throw new Error(musicWriterFailureMessage(error));
+  }
 }
 
 export interface ConditionalWriteInput {
@@ -100,5 +114,5 @@ export function writeMusicBatchIfCurrent(inputs: readonly ConditionalWriteInput[
       input.intended,
     );
   }
-  return runWriter<ConditionalWriteResult[]>(args, 300_000);
+  return runWriter<ConditionalWriteResult[]>(args, 60_000);
 }
