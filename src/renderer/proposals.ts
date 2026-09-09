@@ -25,8 +25,7 @@ const KNOWN_CLOUD_STATUSES = new Set<CloudStatus>([
   "not uploaded",
 ]);
 
-// V1 only exports a preview; these classes are safe to select for that read-only action.
-// A future writer must replace this with cohorts that passed controlled setter validation.
+// Classes available for review; Apply rechecks the selected values and collisions.
 const PREVIEWABLE_CLASSES = new Set<TrackClass>([
   "subscription",
   "matched",
@@ -120,7 +119,7 @@ function toTrackSnapshots(scan: MusicScan): TrackSnapshot[] {
   });
 }
 
-function domainSettings(settings: PreviewSettings) {
+export function domainSettings(settings: PreviewSettings) {
   const rules = new Set<AutomaticRule>();
   if (settings.deluxe) rules.add("deluxe");
   if (settings.superDeluxe) rules.add("super_deluxe");

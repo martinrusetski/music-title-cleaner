@@ -14,6 +14,7 @@ import { SnapshotStore } from "../src/music/snapshotStore.js";
 import { readMusicTrack, writeMusicBatchIfCurrent, writeMusicFieldIfCurrent } from "../src/music/appleMusicWriter.js";
 import { HistoryStore } from "../src/history/historyStore.js";
 import { WriterService } from "../src/writer/writerService.js";
+import { DEFAULT_NORMALIZER_SETTINGS } from "../src/domain/proposals.js";
 import type { ApplyRequest } from "../src/shared/history.js";
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -26,8 +27,9 @@ let allowQuit = false;
 
 function isApplyRequest(value: unknown): value is ApplyRequest {
   if (!value || typeof value !== "object") return false;
-  const request = value as { libraryId?: unknown; tracks?: unknown };
+  const request = value as { libraryId?: unknown; tracks?: unknown; automaticRules?: unknown };
   if (typeof request.libraryId !== "string" || !Array.isArray(request.tracks) || request.tracks.length > 10_000) return false;
+  if (!Array.isArray(request.automaticRules) || request.automaticRules.some((rule) => !DEFAULT_NORMALIZER_SETTINGS.automaticRules.has(rule))) return false;
   const isChange = (change: unknown) => {
     if (change === undefined) return true;
     if (!change || typeof change !== "object") return false;
@@ -128,7 +130,7 @@ function openHistoryWindow(): void {
   loadWindow(historyWindow, "history");
 }
 
-function broadcastSnapshotUpdate(batch: import("../src/shared/history.js").HistoryBatch): void {
+function broadcastSnapshotUpdate(batch: import("../src/shared/history.js").SnapshotUpdate): void {
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.webContents.isDestroyed()) window.webContents.send("music:snapshot-updated", batch);
   }
@@ -210,9 +212,9 @@ app.whenReady().then(() => {
     if (!isApplyRequest(request)) return { ok: false as const, code: "preflight-failed" as const, message: "The Apply request was invalid." };
     const result = await writerService.apply(request);
     if (result.ok) {
-      broadcastSnapshotUpdate(result.batch);
+      broadcastSnapshotUpdate(result.snapshotUpdate);
       try {
-        await snapshotStore.apply(result.batch);
+        await snapshotStore.apply(result.snapshotUpdate);
       } catch {
         result.snapshotWarning = "The changes succeeded, but the saved scan could not be updated. Update the library before the next Apply.";
       }
@@ -222,11 +224,15 @@ app.whenReady().then(() => {
   });
   ipcMain.handle("history:open", () => openHistoryWindow());
   ipcMain.handle("history:list", () => historyStore.list());
-  ipcMain.handle("history:preview-restore", (_event, batchId: unknown, operationIds?: unknown) => {
+  ipcMain.handle("history:preview-restore", async (_event, batchId: unknown, operationIds?: unknown) => {
     if (typeof batchId !== "string" || (operationIds !== undefined && (!Array.isArray(operationIds) || operationIds.some((id) => typeof id !== "string")))) {
       return { ok: false as const, message: "The restore request was invalid." };
     }
-    return writerService.previewRestore(batchId, operationIds as string[] | undefined);
+    try {
+      return await writerService.previewRestore(batchId, operationIds as string[] | undefined);
+    } finally {
+      finishDeferredQuit();
+    }
   });
   ipcMain.handle("history:restore", async (_event, batchId: unknown, operationIds: unknown) => {
     if (typeof batchId !== "string" || !Array.isArray(operationIds) || operationIds.some((id) => typeof id !== "string")) {
@@ -234,9 +240,9 @@ app.whenReady().then(() => {
     }
     const result = await writerService.restore(batchId, operationIds as string[]);
     if (result.ok) {
-      broadcastSnapshotUpdate(result.batch);
+      broadcastSnapshotUpdate(result.snapshotUpdate);
       try {
-        await snapshotStore.apply(result.batch);
+        await snapshotStore.apply(result.snapshotUpdate);
       } catch {
         result.snapshotWarning = "The restore succeeded, but the saved scan could not be updated. Update the library before the next Apply.";
       }

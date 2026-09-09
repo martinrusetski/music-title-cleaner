@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { chmod, mkdir, readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { HistoryBatch } from "../shared/history.js";
+import type { SnapshotUpdate } from "../shared/history.js";
 import { applyHistoryBatchToScan } from "./scanReconciliation.js";
 import type { MusicScan } from "./types.js";
 
@@ -74,7 +74,7 @@ export class SnapshotStore {
     }
   }
 
-  async apply(batch: HistoryBatch): Promise<MusicScan | null> {
+  async apply(batch: SnapshotUpdate): Promise<MusicScan | null> {
     const scan = await this.load(batch.libraryId);
     if (!scan) return null;
     const updated = applyHistoryBatchToScan(scan, batch);

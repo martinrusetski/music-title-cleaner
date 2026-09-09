@@ -1,3 +1,4 @@
+import { DEFAULT_NORMALIZER_SETTINGS } from "../../src/domain/proposals";
 import { describe, expect, it } from "vitest";
 import type { ApplyRequest, SafetyScan } from "../../src/shared/history";
 import { preflightApply } from "../../src/writer/preflight";
@@ -7,7 +8,7 @@ function safetyTrack(id: string, name: string, album = "Album") {
 }
 
 function request(tracks: ApplyRequest["tracks"]): ApplyRequest {
-  return { libraryId: "library", tracks };
+  return { libraryId: "library", automaticRules: [...DEFAULT_NORMALIZER_SETTINGS.automaticRules], tracks };
 }
 
 function titleChange(id: string, original: string, intended: string, album = "Album"): ApplyRequest["tracks"][number] {

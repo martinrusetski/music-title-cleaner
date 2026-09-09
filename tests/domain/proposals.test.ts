@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildProposalRows,
-  evaluateSelection,
   selectReadyResults,
-  toggleRowSelection,
   type TrackSnapshot,
 } from "../../src/domain";
 
@@ -177,34 +175,4 @@ describe("selection helpers", () => {
     expect([...selectReadyResults(rows, new Set(["track:b"]))]).toEqual(["track:b"]);
   });
 
-  it("links every selectable member of an album-wide rename", () => {
-    const rows = buildProposalRows(
-      [
-        track("a", "A", "Record (Deluxe)", "g"),
-        track("b", "B", "Record (Deluxe)", "g"),
-      ],
-      { validatedCandidateClasses: validated },
-    );
-    const selected = toggleRowSelection(rows, new Set(), "track:a");
-    expect([...selected].sort()).toEqual(["track:a", "track:b"]);
-  });
-
-  it("reports hidden selection and rechecks partial-selection title collisions", () => {
-    const rows = buildProposalRows(
-      [
-        track("a", "Song (Deluxe)", "Album", "g"),
-        track("b", "Song", "Album", "g"),
-      ],
-      { validatedCandidateClasses: validated, includeUnchanged: true },
-    );
-    // Re-enable this row to isolate the selection-time safeguard from preview blocking.
-    const changed = rows.find((row) => row.id === "track:a")!;
-    changed.title.status = "ready";
-    changed.status = "ready";
-    changed.selectable = true;
-    const result = evaluateSelection(rows, new Set(["track:a"]), new Set(["track:b"]));
-    expect(result.valid).toBe(false);
-    expect(result.hiddenSelectedCount).toBe(1);
-    expect(result.conflicts[0]).toMatchObject({ persistentId: "b", kind: "title" });
-  });
 });

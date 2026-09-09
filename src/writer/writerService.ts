@@ -105,16 +105,17 @@ export class WriterService {
     return this.store.list().some(historyBatchHasIncompleteAlbumRename);
   }
 
-  private hasLaterActiveOwner(batch: HistoryBatch, operation: HistoryOperation): boolean {
-    return this.store.list().some((candidate) => {
-      if (candidate.id === batch.id || candidate.libraryId !== batch.libraryId || candidate.createdAt <= batch.createdAt) return false;
-      return candidate.operations.some((later) =>
-        later.persistentId === operation.persistentId &&
-        later.field === operation.field &&
-        later.status === "applied" &&
-        later.restoreStatus !== "restored",
-      );
-    });
+  private laterActiveFields(batch: HistoryBatch): Set<string> {
+    const fields = new Set<string>();
+    for (const candidate of this.store.list()) {
+      if (candidate.id === batch.id || candidate.libraryId !== batch.libraryId || candidate.createdAt <= batch.createdAt) continue;
+      for (const operation of candidate.operations) {
+        if (operation.status === "applied" && operation.restoreStatus !== "restored") {
+          fields.add(`${operation.persistentId}\0${operation.field}`);
+        }
+      }
+    }
+    return fields;
   }
 
   isBusy(): boolean {
@@ -335,7 +336,6 @@ export class WriterService {
   private async reconcileBatchError(
     batch: HistoryBatch,
     operations: readonly HistoryOperation[],
-    expectedValue: (operation: HistoryOperation) => string,
     intendedValue: (operation: HistoryOperation) => string,
     restoring: boolean,
     error: unknown,
@@ -425,7 +425,7 @@ export class WriterService {
       }
       this.save(batch);
     } catch (error) {
-      await this.reconcileBatchError(batch, operations, expectedValue, intendedValue, restoring, error);
+      await this.reconcileBatchError(batch, operations, intendedValue, restoring, error);
     }
   }
 
@@ -469,7 +469,7 @@ export class WriterService {
       await this.sendOperations(batch, batch.operations, (operation) => operation.originalValue, (operation) => operation.intendedValue, false, libraryIndexById);
       batch.status = finalApplyStatus(batch);
       this.save(batch);
-      return { ok: true, batch };
+      return { ok: true, batch, snapshotUpdate: { libraryId: batch.libraryId, operations: batch.operations.filter((operation) => operation.status === "applied") } };
     } catch (error) {
       return { ok: false, code: "write-failed", message: error instanceof Error ? error.message : "The Music operation failed." };
     } finally {
@@ -478,35 +478,22 @@ export class WriterService {
   }
 
   async previewRestore(batchId: string, operationIds?: string[]): Promise<RestorePreviewResult> {
-    const batch = this.store.get(batchId);
-    if (!batch) return { ok: false, message: "This history record no longer exists." };
-    let current: SafetyScan;
+    if (this.busy) return { ok: false, message: "Another Music operation is already running." };
+    this.busy = true;
     try {
-      current = await this.adapter.readSafetyState();
+      const batch = this.store.get(batchId);
+      if (!batch) return { ok: false, message: "This history record no longer exists." };
+      const current = await this.adapter.readSafetyState();
+      if (current.libraryId !== batch.libraryId) return { ok: false, message: "Music is showing a different library than this history record." };
+      await this.reconcileBatchFromState(batch, current);
+      const requested = operationIds ? new Set(operationIds) : null;
+      const operations = batch.operations.filter((operation) => !requested || requested.has(operation.id));
+      return { ok: true, batchId, ...this.previewRestoreFromState(batch, operations, current) };
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : "Music could not be checked." };
+    } finally {
+      this.busy = false;
     }
-    if (current.libraryId !== batch.libraryId) return { ok: false, message: "Music is showing a different library than this history record." };
-    await this.reconcileBatchFromState(batch, current);
-    const requested = operationIds ? new Set(operationIds) : null;
-    const currentMap = new Map(current.tracks.map((track) => [track.persistentId, track]));
-    const items: RestorePreviewItem[] = batch.operations
-      .filter((operation) => !requested || requested.has(operation.id))
-      .map((operation) => {
-        if (operation.status !== "applied") {
-          return { operationId: operation.id, eligibility: "unresolved", message: "This change was not confirmed as applied." };
-        }
-        if (this.hasLaterActiveOwner(batch, operation)) {
-          return { operationId: operation.id, eligibility: "changed-since-cleanup", message: "A later cleanup now owns this field and will not be overwritten." };
-        }
-        const track = currentMap.get(operation.persistentId);
-        if (!track) return { operationId: operation.id, eligibility: "missing", message: "The song can no longer be found in Music." };
-        const value = fieldValue(track, operation.field);
-        if (value === operation.intendedValue) return { operationId: operation.id, eligibility: "ready", currentValue: value, message: "Ready to restore." };
-        if (value === operation.originalValue) return { operationId: operation.id, eligibility: "already-restored", currentValue: value, message: "The original value is already present." };
-        return { operationId: operation.id, eligibility: "changed-since-cleanup", currentValue: value, message: "This value changed after cleanup and will not be overwritten." };
-      });
-    return { ok: true, batchId, items };
   }
 
   async restore(batchId: string, operationIds: string[]): Promise<RestoreResult> {
@@ -522,8 +509,8 @@ export class WriterService {
       if (operations.length === 0 || operations.length !== requestedIds.size) {
         return { ok: false, code: "preflight-failed", message: "No restorable changes were selected." };
       }
-      let current = await this.adapter.readSafetyState();
-      const preview = await this.previewRestoreFromState(batch, operations, current);
+      const current = await this.adapter.readSafetyState();
+      const preview = this.previewRestoreFromState(batch, operations, current);
       const blocked = preview.items.filter((item) => item.eligibility !== "ready");
       if (blocked.length > 0) {
         return { ok: false, code: "preflight-failed", message: "Some selected values changed after cleanup and cannot be restored safely." };
@@ -546,7 +533,7 @@ export class WriterService {
       await this.sendOperations(batch, operations, (operation) => operation.intendedValue, (operation) => operation.originalValue, true, libraryIndexById);
       batch.status = finalRestoreStatus(batch);
       this.save(batch);
-      return { ok: true, batch };
+      return { ok: true, batch, snapshotUpdate: { libraryId: batch.libraryId, operations: operations.filter((operation) => operation.restoreStatus === "restored") } };
     } catch (error) {
       return { ok: false, code: "restore-failed", message: error instanceof Error ? error.message : "The restore failed." };
     } finally {
@@ -554,19 +541,20 @@ export class WriterService {
     }
   }
 
-  private async previewRestoreFromState(
+  private previewRestoreFromState(
     batch: HistoryBatch,
     operations: HistoryOperation[],
     current: SafetyScan,
-  ): Promise<{ items: RestorePreviewItem[] }> {
+  ): { items: RestorePreviewItem[] } {
     if (current.libraryId !== batch.libraryId) {
       return { items: operations.map((operation) => ({ operationId: operation.id, eligibility: "unresolved", message: "Music is showing a different library." })) };
     }
     const currentMap = new Map(current.tracks.map((track) => [track.persistentId, track]));
+    const laterFields = this.laterActiveFields(batch);
     return {
       items: operations.map((operation) => {
         if (operation.status !== "applied") return { operationId: operation.id, eligibility: "unresolved", message: "This change was not confirmed as applied." };
-        if (this.hasLaterActiveOwner(batch, operation)) return { operationId: operation.id, eligibility: "changed-since-cleanup", message: "A later cleanup now owns this field." };
+        if (laterFields.has(`${operation.persistentId}\0${operation.field}`)) return { operationId: operation.id, eligibility: "changed-since-cleanup", message: "A later cleanup now owns this field." };
         const track = currentMap.get(operation.persistentId);
         if (!track) return { operationId: operation.id, eligibility: "missing", message: "The song can no longer be found." };
         const value = fieldValue(track, operation.field);

@@ -43,7 +43,6 @@ const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
   song: 320,
   album: 340,
   artist: 180,
-  source: 122,
   status: 154,
 };
 
@@ -52,7 +51,6 @@ const MIN_COLUMN_WIDTHS: ColumnWidths = {
   song: 150,
   album: 160,
   artist: 105,
-  source: 90,
   status: 120,
 };
 
@@ -185,7 +183,7 @@ export function ReviewTable({
   const orderedIds = useMemo(() => displayedRows.map((row) => row.id), [displayedRows]);
   const minimumTableWidth = 42 + Object.values(columnWidths).reduce((sum, width) => sum + width, 0);
   const gridStyle = {
-    gridTemplateColumns: `42px ${columnWidths.track}px minmax(${columnWidths.song}px, 1.05fr) minmax(${columnWidths.album}px, 1.12fr) minmax(${columnWidths.artist}px, 0.48fr) ${columnWidths.source}px ${columnWidths.status}px`,
+    gridTemplateColumns: `42px ${columnWidths.track}px minmax(${columnWidths.song}px, 1.05fr) minmax(${columnWidths.album}px, 1.12fr) minmax(${columnWidths.artist}px, 0.48fr) ${columnWidths.status}px`,
     minWidth: `${minimumTableWidth}px`,
   } satisfies CSSProperties;
   const virtualizer = useVirtualizer({
@@ -300,7 +298,7 @@ export function ReviewTable({
         role="grid"
         aria-multiselectable="true"
         aria-rowcount={displayedRows.length}
-        aria-colcount={7}
+        aria-colcount={6}
         aria-label="Music cleanup preview"
         onPointerMove={(event) => {
           if (!dragRef.current) return;
@@ -370,7 +368,7 @@ export function ReviewTable({
                     dragRef.current = { anchorId: row.id, base, add };
                     setDragging(true);
                   }}
-                  onPointerEnter={(event) => {
+                  onPointerEnter={() => {
                     if (!dragRef.current) return;
                     updateRange(dragRef.current.anchorId, row.id, dragRef.current.base, dragRef.current.add);
                   }}
@@ -411,14 +409,13 @@ export function ReviewTable({
                   <ChangedValue original={row.originalSong} proposed={row.proposedSong} />
                   <ChangedValue original={row.originalAlbum} proposed={row.proposedAlbum} />
                   <span className="cell-value" title={row.artist}>{row.artist || "Unknown Artist"}</span>
-                  <span className="cell-value" title={row.source}>{row.source}</span>
                   <button className="status-button" onClick={() => onToggleExpanded(row.id)} aria-expanded={isExpanded}>
                     <Status row={row} /><ChevronIcon className={isExpanded ? "rotated" : ""} />
                   </button>
                 </div>
                 {isExpanded && (
                   <div className="row-details">
-                    <div><strong>{row.reason}</strong><span>{row.localEvidence} · Cloud status: {row.cloudStatus || "Unknown"}</span></div>
+                    <div><strong>{row.reason}</strong><span>Source: {row.source} · {row.localEvidence} · Cloud status: {row.cloudStatus || "Unknown"}</span></div>
                     <div><strong>Full values</strong><span>Song: {row.originalSong}{row.proposedSong ? ` → ${row.proposedSong}` : ""}<br />Album: {row.originalAlbum}{row.proposedAlbum ? ` → ${row.proposedAlbum}` : ""}</span></div>
                     {row.conflictingRecords?.length ? <div><strong>Conflicting records</strong><span>{row.conflictingRecords.join("; ")}</span></div> : null}
                     {detailMatches.has(row.id) ? <span className="detail-match">Matched in details</span> : null}

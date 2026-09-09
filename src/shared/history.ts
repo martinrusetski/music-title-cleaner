@@ -1,3 +1,5 @@
+import type { AutomaticRule } from "../domain/types.js";
+
 export type MetadataField = "name" | "album";
 
 export interface MetadataChangeInput {
@@ -20,6 +22,7 @@ export interface ApplyTrackInput {
 
 export interface ApplyRequest {
   libraryId: string;
+  automaticRules: AutomaticRule[];
   tracks: ApplyTrackInput[];
 }
 
@@ -86,8 +89,6 @@ export interface HistoryOperation {
   restoreVerifiedValue?: string;
   restoreError?: string;
   restoredAt?: string;
-  recoveryObservedValue?: string;
-  recoveryObservedAt?: string;
 }
 
 export interface HistoryBatch {
@@ -99,6 +100,9 @@ export interface HistoryBatch {
   status: HistoryBatchStatus;
   operations: HistoryOperation[];
 }
+
+/** Only operations confirmed by the action that just finished. */
+export type SnapshotUpdate = Pick<HistoryBatch, "libraryId" | "operations">;
 
 export function historyBatchNeedsRecovery(batch: HistoryBatch): boolean {
   if (batch.status === "prepared" || batch.status === "running" || batch.status === "restoring") return true;
@@ -152,7 +156,7 @@ export interface ConditionalWriteResult {
 }
 
 export type ApplyResult =
-  | { ok: true; batch: HistoryBatch; snapshotWarning?: string }
+  | { ok: true; batch: HistoryBatch; snapshotUpdate: SnapshotUpdate; snapshotWarning?: string }
   | { ok: false; code: "busy" | "preflight-failed" | "write-failed"; message: string; issues?: PreflightIssue[] };
 
 export type RestoreEligibility =
@@ -174,7 +178,7 @@ export type RestorePreviewResult =
   | { ok: false; message: string };
 
 export type RestoreResult =
-  | { ok: true; batch: HistoryBatch; snapshotWarning?: string }
+  | { ok: true; batch: HistoryBatch; snapshotUpdate: SnapshotUpdate; snapshotWarning?: string }
   | { ok: false; code: "busy" | "preflight-failed" | "restore-failed"; message: string; issues?: PreflightIssue[] };
 
 export interface WriterProgress {

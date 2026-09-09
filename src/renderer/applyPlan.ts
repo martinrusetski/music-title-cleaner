@@ -1,4 +1,4 @@
-import type { ProposalRow } from "../domain";
+import type { AutomaticRule, ProposalRow } from "../domain";
 import type { ApplyRequest, MetadataChangeInput } from "../shared/history";
 
 export interface ApplyPlan {
@@ -23,6 +23,7 @@ export function buildApplyPlan(
   libraryId: string,
   proposals: readonly ProposalRow[],
   selectedIds: ReadonlySet<string>,
+  automaticRules: ReadonlySet<AutomaticRule>,
 ): ApplyPlan {
   const selected = proposals.filter((row) => selectedIds.has(row.id));
   const candidates = selected.filter((row) => fieldChange(row, "title") || fieldChange(row, "album"));
@@ -57,7 +58,7 @@ export function buildApplyPlan(
     }];
   });
   return {
-    request: { libraryId, tracks },
+    request: { libraryId, automaticRules: [...automaticRules], tracks },
     readyTrackCount: tracks.length,
     titleChangeCount: tracks.filter((track) => track.title).length,
     albumChangeCount: tracks.filter((track) => track.album).length,

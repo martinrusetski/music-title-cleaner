@@ -130,6 +130,7 @@ export function HistoryWindow() {
       setError(result.message);
       return;
     }
+    await reload(batch.id);
     const next = new Map(result.items.map((item) => [item.operationId, item]));
     setPreview(next);
     setSelectedOperations(new Set(result.items.filter((item) => item.eligibility === "ready").map((item) => item.operationId)));
@@ -187,7 +188,7 @@ export function HistoryWindow() {
       {batch && <section className="history-detail">
         <header className="history-detail-header">
           <div><h1>{appliedTrackCount} of {rows.length} {rows.length === 1 ? "song" : "songs"} changed</h1><p>{appliedTitleChanges} of {titleChanges} title changes applied · {appliedAlbumChanges} of {albumChanges} album changes applied</p><span className={`history-status history-status-${batch.status}`}>{batchStatusLabel(batch)}</span></div>
-          <div className="history-actions"><button className="button" disabled={busy || historyRequiredForRecovery} title={historyRequiredForRecovery ? "Check this interrupted batch before forgetting it." : undefined} onClick={forget}>Forget Record</button><button className="button primary" disabled={busy || appliedTrackCount === 0} onClick={runPreview}>{busy ? "Checking…" : appliedTrackCount === 0 ? "Nothing to Restore" : "Preview Restore"}</button></div>
+          <div className="history-actions"><button className="button" disabled={busy || historyRequiredForRecovery} title={historyRequiredForRecovery ? "Check this interrupted batch before forgetting it." : undefined} onClick={forget}>Forget Record</button><button className="button primary" disabled={busy || (appliedTrackCount === 0 && !historyRequiredForRecovery)} onClick={runPreview}>{busy ? "Checking…" : historyRequiredForRecovery ? "Check Recovery" : appliedTrackCount === 0 ? "Nothing to Restore" : "Preview Restore"}</button></div>
         </header>
         {error && <div className="history-error" role="alert">{error}</div>}
         <div className="history-table-shell">

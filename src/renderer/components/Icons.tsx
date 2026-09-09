@@ -57,3 +57,23 @@ export function HistoryIcon(props: IconProps) {
 export function ApplyIcon(props: IconProps) {
   return <svg {...base} {...props}><path d="M5 12.5 9.2 17 19 7" /></svg>;
 }
+
+export function CheckSquareIcon(props: IconProps) {
+  return <svg {...base} {...props}><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="m7.5 12 3 3 6-6" /></svg>;
+}
+
+export function UncheckSquareIcon(props: IconProps) {
+  return <svg {...base} {...props}><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="M8 12h8" /></svg>;
+}
+
+export function IgnoreIcon(props: IconProps) {
+  return <svg {...base} {...props}><path d="M3 3l18 18" /><path d="M10.6 10.7a2 2 0 0 0 2.7 2.7" /><path d="M9.9 4.2A10.7 10.7 0 0 1 12 4c5.5 0 9 6 9 8a10.8 10.8 0 0 1-2.1 3.3M6.6 6.6C4.3 8.1 3 10.7 3 12c0 2 3.5 8 9 8 1 0 1.9-.2 2.7-.5" /></svg>;
+}
+
+export function MoreIcon(props: IconProps) {
+  return <svg {...base} {...props}><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none" /></svg>;
+}
+
+export function CloseIcon(props: IconProps) {
+  return <svg {...base} {...props}><path d="M6 6l12 12M18 6 6 18" /></svg>;
+}

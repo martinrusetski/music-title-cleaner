@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { DEFAULT_NORMALIZER_SETTINGS } from "../../src/domain/proposals";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -19,7 +20,7 @@ function createStore(): HistoryStore {
 }
 
 function applyRequest(): ApplyRequest {
-  return { libraryId: "library", tracks: [{
+  return { libraryId: "library", automaticRules: [...DEFAULT_NORMALIZER_SETTINGS.automaticRules], tracks: [{
     persistentId: "track-1",
     databaseId: "1",
     artist: "Artist",
@@ -87,6 +88,7 @@ describe("WriterService", () => {
       trackClass: "file track",
     }));
     const request: ApplyRequest = {
+      automaticRules: [...DEFAULT_NORMALIZER_SETTINGS.automaticRules],
       libraryId: "library",
       tracks: tracks.map((track) => ({
         persistentId: track.persistentId,
@@ -328,6 +330,7 @@ describe("WriterService", () => {
       },
     };
     const request: ApplyRequest = {
+      automaticRules: [...DEFAULT_NORMALIZER_SETTINGS.automaticRules],
       libraryId: "library",
       tracks: current.tracks.map((track) => ({
         persistentId: track.persistentId,
@@ -466,4 +469,54 @@ describe("WriterService", () => {
     expect(historyBatchHasIncompleteAlbumRename(history.get(partial.id)!)).toBe(false);
     history.close();
   });
+});
+
+
+it("updates only fields confirmed by this restore, preserving newer snapshot values", async () => {
+  const { applyHistoryBatchToScan } = await import("../../src/music/scanReconciliation");
+  const history = createStore();
+  const original: HistoryBatch = {
+    version: 1, id: "partial-restore", libraryId: "library",
+    createdAt: "2026-09-08T10:00:00.000Z", updatedAt: "2026-09-08T10:00:00.000Z", status: "completed",
+    operations: [
+      { id: "title", persistentId: "track-1", artist: "Artist", albumArtist: "Artist", albumGroupId: "group", trackTitle: "Song (Deluxe)", trackAlbum: "Album (Deluxe)", field: "name", originalValue: "Song (Deluxe)", intendedValue: "Song", status: "applied" },
+      { id: "album", persistentId: "track-1", artist: "Artist", albumArtist: "Artist", albumGroupId: "group", trackTitle: "Song (Deluxe)", trackAlbum: "Album (Deluxe)", field: "album", originalValue: "Album (Deluxe)", intendedValue: "Album", status: "applied" },
+      { id: "old-restore", persistentId: "track-2", artist: "Artist", albumArtist: "Artist", albumGroupId: "other", trackTitle: "Other (Deluxe)", trackAlbum: "Other", field: "name", originalValue: "Other (Deluxe)", intendedValue: "Other", status: "applied", restoreStatus: "restored" },
+    ],
+  };
+  history.save(original);
+  const current = state("Edited elsewhere");
+  const adapter = completeAdapter({
+    readSafetyState: async () => current,
+    readTrack: async () => current.tracks[0],
+    writeIfCurrent: async ({ intended }) => ({ status: "applied", value: intended }),
+  });
+  const result = await new WriterService(history, adapter).restore(original.id, ["album"]);
+  expect(result.ok).toBe(true);
+  if (!result.ok) throw new Error(result.message);
+  expect(result.snapshotUpdate.operations.map((operation) => operation.id)).toEqual(["album"]);
+  const snapshot = { libraryId: "library", scannedAt: "now", tracks: current.tracks } as import("../../src/music/types").MusicScan;
+  expect(applyHistoryBatchToScan(snapshot, result.snapshotUpdate).tracks[0]).toMatchObject({ name: "Edited elsewhere", album: "Album (Deluxe)" });
+  history.close();
+});
+
+it("loads history once per restore preview while respecting later field ownership", async () => {
+  const history = createStore();
+  const batch: HistoryBatch = {
+    version: 1, id: "large", libraryId: "library",
+    createdAt: "2026-09-08T10:00:00.000Z", updatedAt: "2026-09-08T10:00:00.000Z", status: "completed",
+    operations: Array.from({ length: 100 }, (_, index) => ({ id: String(index), persistentId: String(index), artist: "Artist", albumArtist: "Artist", albumGroupId: "group", trackTitle: `Song ${index} (Deluxe)`, trackAlbum: "Album", field: "name", originalValue: `Song ${index} (Deluxe)`, intendedValue: `Song ${index}`, status: "applied" })),
+  };
+  history.save(batch);
+  history.save({ ...batch, id: "later", createdAt: "2026-09-08T11:00:00.000Z", operations: [batch.operations[0]] });
+  const list = vi.spyOn(history, "list");
+  const adapter = completeAdapter({
+    readSafetyState: async () => ({ libraryId: "library", tracks: batch.operations.map((operation) => ({ ...state().tracks[0], persistentId: operation.persistentId, name: operation.intendedValue })) }),
+    readTrack: async () => null,
+    writeIfCurrent: async () => { throw new Error("Preview must not write"); },
+  });
+  const result = await new WriterService(history, adapter).previewRestore(batch.id);
+  expect(list).toHaveBeenCalledTimes(1);
+  expect(result).toMatchObject({ ok: true, items: [expect.objectContaining({ eligibility: "changed-since-cleanup" }), ...Array.from({ length: 99 }, () => expect.objectContaining({ eligibility: "ready" }))] });
+  history.close();
 });

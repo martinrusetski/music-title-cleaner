@@ -4,6 +4,7 @@ import type {
   ApplyResult,
   ForgetHistoryResult,
   HistoryBatch,
+  SnapshotUpdate,
   RestorePreviewResult,
   RestoreResult,
   WriterProgress,
@@ -30,7 +31,7 @@ export interface MusicNormalizerApi {
   >;
   apply(request: ApplyRequest): Promise<ApplyResult>;
   onWriterProgress(listener: (progress: WriterProgress) => void): () => void;
-  onSnapshotUpdated(listener: (batch: HistoryBatch) => void): () => void;
+  onSnapshotUpdated(listener: (batch: SnapshotUpdate) => void): () => void;
   openHistory(): Promise<void>;
   listHistory(): Promise<HistoryBatch[]>;
   previewRestore(batchId: string, operationIds?: string[]): Promise<RestorePreviewResult>;

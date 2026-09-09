@@ -6,7 +6,6 @@ import type {
   SafetyTrackRecord,
 } from "../shared/history.js";
 import { normalizeMusicName } from "../domain/normalization.js";
-import { DEFAULT_NORMALIZER_SETTINGS } from "../domain/proposals.js";
 
 function key(value: string): string {
   return value.normalize("NFKC").trim().replace(/\s+/gu, " ").toLocaleLowerCase("en-US");
@@ -87,7 +86,7 @@ export function preflightApply(
     }
     if (options.validateNormalizationApproval) {
       for (const change of [requested.title, requested.album].filter(Boolean)) {
-        const normalized = normalizeMusicName(change!.original, DEFAULT_NORMALIZER_SETTINGS.automaticRules);
+        const normalized = normalizeMusicName(change!.original, new Set(request.automaticRules));
         const validDisposition = change!.approval === "manual"
           ? normalized.disposition === "review" || normalized.disposition === "automatic"
           : normalized.disposition === "automatic";
@@ -209,5 +208,5 @@ export function applyRequestFromRestore(
     else track.album = change;
     tracks.set(operation.persistentId, track);
   }
-  return { libraryId: batch.libraryId, tracks: [...tracks.values()] };
+  return { libraryId: batch.libraryId, automaticRules: [], tracks: [...tracks.values()] };
 }

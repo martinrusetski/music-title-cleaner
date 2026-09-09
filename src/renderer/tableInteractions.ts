@@ -1,4 +1,4 @@
-export type SortColumn = "track" | "song" | "album" | "artist" | "source" | "status";
+export type SortColumn = "track" | "song" | "album" | "artist" | "status";
 export type SortDirection = "ascending" | "descending";
 
 interface SortableReviewRow {
@@ -7,7 +7,6 @@ interface SortableReviewRow {
   originalSong: string;
   originalAlbum: string;
   artist: string;
-  source: string;
   statusLabel: string;
 }
 
@@ -44,8 +43,6 @@ function compareRows(left: SortableReviewRow, right: SortableReviewRow, column: 
       return collator.compare(left.originalAlbum, right.originalAlbum);
     case "artist":
       return collator.compare(left.artist, right.artist);
-    case "source":
-      return collator.compare(left.source, right.source);
     case "status":
       return collator.compare(left.statusLabel, right.statusLabel);
   }

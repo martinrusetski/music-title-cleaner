@@ -1,4 +1,4 @@
-import type { HistoryBatch, HistoryOperation } from "../shared/history.js";
+import type { SnapshotUpdate, HistoryOperation } from "../shared/history.js";
 import type { MusicScan, MusicTrackRecord } from "./types.js";
 
 function confirmedValue(operation: HistoryOperation): string | null {
@@ -7,7 +7,7 @@ function confirmedValue(operation: HistoryOperation): string | null {
   return null;
 }
 
-export function applyHistoryBatchToScan(scan: MusicScan, batch: HistoryBatch): MusicScan {
+export function applyHistoryBatchToScan(scan: MusicScan, batch: SnapshotUpdate): MusicScan {
   if (scan.libraryId !== batch.libraryId) return scan;
 
   const changes = new Map<string, Partial<Pick<MusicTrackRecord, "name" | "album">>>();

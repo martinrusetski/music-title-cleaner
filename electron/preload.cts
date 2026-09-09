@@ -21,7 +21,7 @@ const api: MusicNormalizerApi = {
     return () => ipcRenderer.removeListener("writer:progress", handler);
   },
   onSnapshotUpdated: (listener) => {
-    const handler = (_event: Electron.IpcRendererEvent, batch: import("../src/shared/history.js").HistoryBatch) => listener(batch);
+    const handler = (_event: Electron.IpcRendererEvent, batch: import("../src/shared/history.js").SnapshotUpdate) => listener(batch);
     ipcRenderer.on("music:snapshot-updated", handler);
     return () => ipcRenderer.removeListener("music:snapshot-updated", handler);
   },

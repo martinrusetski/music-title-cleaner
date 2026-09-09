@@ -170,10 +170,3 @@ export interface BuildProposalOptions {
   validatedCandidateClasses?: ReadonlySet<TrackClass>;
   includeUnchanged?: boolean;
 }
-
-export interface SelectionEvaluation {
-  selectedRowIds: ReadonlySet<string>;
-  hiddenSelectedCount: number;
-  conflicts: ProposalConflict[];
-  valid: boolean;
-}
