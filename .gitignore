@@ -9,6 +9,7 @@ exports/
 *.music-preview.csv
 
 # Generated application files.
+.DS_Store
 node_modules/
 .cache/
 dist/
