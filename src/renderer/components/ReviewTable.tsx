@@ -1,17 +1,19 @@
+import { useCommandMenu, type MenuOpening } from "../aqua/useCommandMenu";
+import { ColumnHeader } from "./ColumnHeader";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { deletedChangeParts } from "../changeDisplay";
 import {
   contextSelectionIds,
-  resizeColumnWidth,
   rowRangeIds,
   sortReviewRows,
   type SortColumn,
   type SortDirection,
 } from "../tableInteractions";
-import { CheckIcon, ChevronIcon, MinusIcon, SortIcon, WarningIcon } from "./Icons";
+import { CheckIcon, ChevronIcon, MinusIcon, WarningIcon } from "./Icons";
 import type { ReviewRow } from "../viewTypes";
+import { useInterface } from "../aqua/appearance";
 
 interface Props {
   rows: ReviewRow[];
@@ -32,6 +34,7 @@ interface SortState {
   direction: SortDirection;
 }
 interface ContextMenuState {
+  opening: MenuOpening;
   x: number;
   y: number;
   rowId: string;
@@ -54,86 +57,6 @@ const MIN_COLUMN_WIDTHS: ColumnWidths = {
   status: 120,
 };
 
-function ColumnHeader({
-  label,
-  column,
-  width,
-  sort,
-  onSort,
-  onResize,
-}: {
-  label: string;
-  column: ColumnKey;
-  width: number;
-  sort: SortState | null;
-  onSort(column: SortColumn): void;
-  onResize(column: ColumnKey, width: number): void;
-}) {
-  const pointerStart = useRef<{ x: number; width: number } | null>(null);
-  const minimum = MIN_COLUMN_WIDTHS[column];
-  return (
-    <span
-      className="column-header"
-      role="columnheader"
-      aria-sort={sort?.column === column ? sort.direction : "none"}
-    >
-      <button
-        className={`column-sort ${sort?.column === column ? "active" : ""}`}
-        onClick={() => onSort(column)}
-        aria-label={`Sort by ${label}`}
-        aria-pressed={sort?.column === column}
-      >
-        <span>{label}</span>
-        <SortIcon className={sort?.column === column ? sort.direction : "unsorted"} />
-      </button>
-      <span
-        className="column-resize-handle"
-        role="separator"
-        aria-label={`Resize ${label} column`}
-        aria-orientation="vertical"
-        aria-valuemin={minimum}
-        aria-valuemax={1000}
-        aria-valuenow={width}
-        tabIndex={0}
-        onDoubleClick={(event) => {
-          event.stopPropagation();
-          onResize(column, DEFAULT_COLUMN_WIDTHS[column]);
-        }}
-        onKeyDown={(event: KeyboardEvent<HTMLSpanElement>) => {
-          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-          event.preventDefault();
-          event.stopPropagation();
-          const renderedWidth = event.currentTarget.parentElement?.getBoundingClientRect().width ?? width;
-          onResize(column, resizeColumnWidth(renderedWidth, event.key === "ArrowLeft" ? -12 : 12, minimum));
-        }}
-        onPointerDown={(event: PointerEvent<HTMLSpanElement>) => {
-          event.preventDefault();
-          event.stopPropagation();
-          event.currentTarget.focus();
-          pointerStart.current = {
-            x: event.clientX,
-            width: event.currentTarget.parentElement?.getBoundingClientRect().width ?? width,
-          };
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onPointerMove={(event: PointerEvent<HTMLSpanElement>) => {
-          if (!pointerStart.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
-          onResize(column, resizeColumnWidth(
-            pointerStart.current.width,
-            event.clientX - pointerStart.current.x,
-            minimum,
-          ));
-        }}
-        onPointerUp={(event: PointerEvent<HTMLSpanElement>) => {
-          pointerStart.current = null;
-          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-            event.currentTarget.releasePointerCapture(event.pointerId);
-          }
-        }}
-      />
-    </span>
-  );
-}
 
 function ChangedValue({ original, proposed }: { original: string; proposed?: string }) {
   if (!proposed || proposed === original) return <span className="cell-value" title={original}>{original || "Untitled"}</span>;
@@ -168,6 +91,8 @@ export function ReviewTable({
   onIgnore,
   onToggleExpanded,
 }: Props) {
+  const { classic } = useInterface();
+  const headerHeight = classic ? 23 : 31;
   const scrollerRef = useRef<HTMLDivElement>(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
   const anchorIdRef = useRef<string | null>(null);
@@ -189,12 +114,13 @@ export function ReviewTable({
   const virtualizer = useVirtualizer({
     count: displayedRows.length,
     getScrollElement: () => scrollerRef.current,
-    estimateSize: (index) => expanded.has(displayedRows[index]?.id ?? "") ? 116 : 32,
+    estimateSize: (index) => expanded.has(displayedRows[index]?.id ?? "") ? (classic ? 106 : 116) : (classic ? 22 : 32),
+    scrollMargin: headerHeight,
     overscan: 12,
     getItemKey: (index) => displayedRows[index]?.id ?? index,
   });
 
-  useEffect(() => virtualizer.measure(), [expanded, virtualizer]);
+  useEffect(() => virtualizer.measure(), [expanded, classic, virtualizer]);
   useEffect(() => {
     const endDrag = () => {
       dragRef.current = null;
@@ -207,22 +133,9 @@ export function ReviewTable({
       window.removeEventListener("pointercancel", endDrag);
     };
   }, []);
-  useEffect(() => {
-    if (!contextMenu) return;
-    requestAnimationFrame(() => contextMenuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus());
-    const close = (event: globalThis.PointerEvent) => {
-      if (!(event.target as HTMLElement).closest(".row-context-menu")) setContextMenu(null);
-    };
-    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") setContextMenu(null);
-    };
-    window.addEventListener("pointerdown", close);
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      window.removeEventListener("pointerdown", close);
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [contextMenu]);
+  useCommandMenu(Boolean(contextMenu), contextMenuRef, () => setContextMenu(null),
+    () => contextMenu ? document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(contextMenu.rowId)}"]`) : null,
+    contextMenu?.opening ?? "mouse");
 
   const updateRange = (anchorId: string, targetId: string, base: ReadonlySet<string>, add: boolean) => {
     const next = new Set(base);
@@ -278,26 +191,12 @@ export function ReviewTable({
 
   return (
     <div className={`table-shell ${dragging ? "drag-selecting" : ""}`}>
-      <div className="table-header table-grid" role="row" style={gridStyle}>
-        <span aria-hidden="true" />
-        {(Object.keys(DEFAULT_COLUMN_WIDTHS) as ColumnKey[]).map((column) => (
-          <ColumnHeader
-            key={column}
-            label={column[0].toUpperCase() + column.slice(1)}
-            column={column}
-            width={columnWidths[column]}
-            sort={sort}
-            onSort={updateSort}
-            onResize={(key, width) => setColumnWidths((current) => ({ ...current, [key]: width }))}
-          />
-        ))}
-      </div>
       <div
         className="table-scroll"
         ref={scrollerRef}
         role="grid"
         aria-multiselectable="true"
-        aria-rowcount={displayedRows.length}
+        aria-rowcount={displayedRows.length + 1}
         aria-colcount={6}
         aria-label="Music cleanup preview"
         onPointerMove={(event) => {
@@ -311,6 +210,15 @@ export function ReviewTable({
           }
         }}
       >
+        <div className="table-header table-grid" role="row" aria-rowindex={1} style={gridStyle}>
+          <span role="columnheader" aria-label="Checked" />
+          {(Object.keys(DEFAULT_COLUMN_WIDTHS) as ColumnKey[]).map((column) => (
+            <ColumnHeader key={column} label={column[0].toUpperCase() + column.slice(1)} column={column}
+              minimum={MIN_COLUMN_WIDTHS[column]} defaultWidth={DEFAULT_COLUMN_WIDTHS[column]}
+              width={columnWidths[column]} sort={sort} onSort={updateSort}
+              onResize={(key, width) => setColumnWidths((current) => ({ ...current, [key]: width }))} />
+          ))}
+        </div>
         <div className="virtual-space" style={{ height: virtualizer.getTotalSize(), minWidth: minimumTableWidth }}>
           {virtualizer.getVirtualItems().map((virtualRow) => {
             const row = displayedRows[virtualRow.index];
@@ -321,9 +229,10 @@ export function ReviewTable({
               <div
                 className={`virtual-row ${isExpanded ? "expanded" : ""} ${isChecked ? "checked" : ""} ${isHighlighted ? "highlighted" : ""}`}
                 data-index={virtualRow.index}
+                data-stripe={virtualRow.index % 2 === 1}
                 key={row.id}
                 ref={virtualizer.measureElement}
-                style={{ transform: `translateY(${virtualRow.start}px)` }}
+                style={{ transform: `translateY(${virtualRow.start - headerHeight}px)` }}
               >
                 <div
                   className="table-row table-grid"
@@ -331,7 +240,7 @@ export function ReviewTable({
                   tabIndex={0}
                   data-row-index={virtualRow.index}
                   data-row-id={row.id}
-                  aria-rowindex={virtualRow.index + 1}
+                  aria-rowindex={virtualRow.index + 2}
                   aria-selected={isHighlighted}
                   style={gridStyle}
                   onDoubleClick={() => onToggleExpanded(row.id)}
@@ -346,6 +255,7 @@ export function ReviewTable({
                     const requestedX = event.clientX || bounds.left + 18;
                     const requestedY = event.clientY || bounds.top + 18;
                     setContextMenu({
+                      opening: "mouse",
                       x: Math.max(8, Math.min(requestedX, window.innerWidth - 210)),
                       y: Math.max(8, Math.min(requestedY, window.innerHeight - 126)),
                       rowId: row.id,
@@ -373,7 +283,13 @@ export function ReviewTable({
                     updateRange(dragRef.current.anchorId, row.id, dragRef.current.base, dragRef.current.add);
                   }}
                   onKeyDown={(event) => {
-                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                    if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+                      event.preventDefault();
+                      const targets = contextSelectionIds(row.id, highlighted);
+                      if (!(highlighted.has(row.id) && highlighted.size > 1)) { anchorIdRef.current = row.id; onHighlightedChange(targets); }
+                      const bounds = event.currentTarget.getBoundingClientRect();
+                      setContextMenu({ opening: "first", x: Math.max(8, Math.min(bounds.left + 18, window.innerWidth - 210)), y: Math.max(8, Math.min(bounds.bottom, window.innerHeight - 126)), rowId: row.id, targets });
+                    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                       event.preventDefault();
                       focusRelative(virtualRow.index, event.key === "ArrowDown" ? 1 : -1, event.shiftKey);
                     } else if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase("en-US") === "a") {
@@ -430,6 +346,7 @@ export function ReviewTable({
       {contextMenu && createPortal(
         <div
           ref={contextMenuRef}
+          tabIndex={-1}
           className="row-context-menu"
           role="menu"
           aria-label={`${contextLabel} selection`}

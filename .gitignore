@@ -15,6 +15,7 @@ node_modules/
 dist/
 dist-electron/
 out/
+.local-app-backups/
 coverage/
 *.tsbuildinfo
 *.log

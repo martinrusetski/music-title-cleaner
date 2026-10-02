@@ -1,0 +1,280 @@
+{
+  "source": "assets/source/lion/Aqua Controls.sketch",
+  "source_sha256": "67fbcef23965cf57f680c4e657a1d500682386ff7eb2b04917accdbcc577eda2",
+  "frame": "Lion",
+  "source_kind": "user-supplied vector reconstruction",
+  "exporter": "Sketch sketchtool",
+  "controls": [
+    {
+      "name": "Checkboxes",
+      "path": "/Lion/Window/Controls/Checkboxes",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 37,
+        "width": 57,
+        "x": 260,
+        "y": 61
+      }
+    },
+    {
+      "name": "Radio Buttons",
+      "path": "/Lion/Window/Controls/Radio Buttons",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 36,
+        "width": 55,
+        "x": 165,
+        "y": 60
+      }
+    },
+    {
+      "name": "Aqua Button",
+      "path": "/Lion/Window/Controls/Aqua Button",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 21,
+        "width": 84,
+        "x": 260,
+        "y": 0
+      }
+    },
+    {
+      "name": "Segmented Control",
+      "path": "/Lion/Window/Controls/Segmented Control",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 21,
+        "width": 154,
+        "x": 2,
+        "y": 119
+      }
+    },
+    {
+      "name": "Combo Box",
+      "path": "/Lion/Window/Controls/Combo Box",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 21,
+        "width": 154,
+        "x": 2,
+        "y": 62
+      }
+    },
+    {
+      "name": "Text Field",
+      "path": "/Lion/Window/Controls/Text Field",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 22,
+        "width": 154,
+        "x": 2,
+        "y": 0
+      }
+    },
+    {
+      "name": "Stepper Field",
+      "path": "/Lion/Window/Controls/Stepper Field",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 23,
+        "width": 101,
+        "x": 164,
+        "y": 104
+      }
+    },
+    {
+      "name": "Search Box",
+      "path": "/Lion/Window/Controls/Search Box",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 22,
+        "width": 154,
+        "x": 2,
+        "y": 89
+      }
+    },
+    {
+      "name": "Disclosure Button",
+      "path": "/Lion/Window/Controls/Disclosure Button",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 21,
+        "width": 21,
+        "x": 273,
+        "y": 105
+      }
+    },
+    {
+      "name": "Help Button",
+      "path": "/Lion/Window/Controls/Help Button",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 21,
+        "width": 21,
+        "x": 305,
+        "y": 105
+      }
+    },
+    {
+      "name": "Slider",
+      "path": "/Lion/Window/Controls/Slider",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 17,
+        "width": 179,
+        "x": 164,
+        "y": 137
+      }
+    },
+    {
+      "name": "Determinate Progress Bar",
+      "path": "/Lion/Window/Controls/Determinate Progress Bar",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 18,
+        "width": 345,
+        "x": 0,
+        "y": 172
+      }
+    },
+    {
+      "name": "Indeterminate Progress Bar",
+      "path": "/Lion/Window/Controls/Indeterminate Progress Bar",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 18,
+        "width": 158,
+        "x": 0,
+        "y": 148
+      }
+    },
+    {
+      "name": "Clear Button",
+      "path": "/Lion/Window/Controls/Clear Button",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 21,
+        "width": 84,
+        "x": 164,
+        "y": 0
+      }
+    },
+    {
+      "name": "Pop Up Menu",
+      "path": "/Lion/Window/Controls/Pop Up Menu",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 21,
+        "width": 155,
+        "x": 1,
+        "y": 31
+      }
+    },
+    {
+      "name": "Textured Button",
+      "path": "/Lion/Window/Controls/Textured Button",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 22,
+        "width": 83,
+        "x": 260,
+        "y": 29
+      }
+    },
+    {
+      "name": "Rounded Button",
+      "path": "/Lion/Window/Controls/Rounded Button",
+      "frame": {
+        "_class": "rect",
+        "constrainProportions": false,
+        "height": 18,
+        "width": 84,
+        "x": 164,
+        "y": 31
+      }
+    }
+  ],
+  "buttons": {
+    "push-neutral": {
+      "group": "Clear Button",
+      "layer_id": "48813E84-9399-4BDD-AF36-054428A6E386",
+      "face_width": 84,
+      "face_height": 21,
+      "corner_radii": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "export_viewbox": [
+        0,
+        0,
+        86,
+        23
+      ],
+      "face_origin": [
+        1,
+        0
+      ],
+      "caps": [
+        7,
+        7
+      ],
+      "blank_center": 12,
+      "exports": {
+        ".svg": "74d7fd2cf09318ed62aa0a042ca0e724b45406aabe5f5ddf633e3629f03ba98f",
+        ".png": "fc147f12e2881b8c63736ae1ac699bb9e24806afe99efdcd9d13af60f4120a3a",
+        "@2x.png": "144231cf9d3461fd29bb4b16a7a6efc24dea62d83ee2f6fb09006ebd87aede6a"
+      }
+    },
+    "push-primary": {
+      "group": "Aqua Button",
+      "layer_id": "3D5A348F-C94A-424D-AF23-A61C6DDF9647",
+      "face_width": 84,
+      "face_height": 21,
+      "corner_radii": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "export_viewbox": [
+        0,
+        0,
+        86,
+        23
+      ],
+      "face_origin": [
+        1,
+        0
+      ],
+      "caps": [
+        7,
+        7
+      ],
+      "blank_center": 12,
+      "exports": {
+        ".svg": "fd10c597bc8d919d29b39c7f7ebff1cafbcf973834f01618fc230ef1ebbe5f40",
+        ".png": "83e93711193af4e750b9a934f746e8844b6ec71880ec283e51b78b5dc4abf14b",
+        "@2x.png": "674cffa41d43b295cfcb7b964da131630ad52e3274600186585543e06748027e"
+      }
+    }
+  },
+  "scope": "Normal neutral and default button bezels. Pressed, disabled, focus and inactive states are custom extensions."
+}

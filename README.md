@@ -24,6 +24,8 @@ A local macOS utility that scans Apple Music metadata, previews removable editio
 
 The product decisions and safety model are documented in [PLAN.md](PLAN.md). Apple integration evidence and its limits are in [docs/apple-music-research.md](docs/apple-music-research.md).
 
+The app includes Classic Aqua in light and custom dark appearances. Settings > General > Style > Original UI restores the previous interface. The [design guide](docs/design/README.md) records the current conventions and validation; the [portable style kit](docs/design-kits/README.md) preserves the research for reuse in other apps.
+
 ## Develop
 
 Requires the current Node.js release used by this project, macOS, and Apple Music.

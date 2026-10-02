@@ -18,7 +18,14 @@ export type CachedScanResult =
   | { ok: true; scan: MusicScan | null }
   | { ok: false; message: string };
 
+export type InterfaceCommand = "settings" | "find" | "update-library" | "export-preview" | "review-apply" | "all" | "ready" | "review" | "not-eligible";
+export interface InterfaceMenuState { canScan: boolean; canExport: boolean; canReview: boolean; hasPreview: boolean; modalOpen: boolean; filter: "all" | "ready" | "review" | "not-eligible" }
+
 export interface MusicNormalizerApi {
+  openSettings(): Promise<void>;
+  setInterfaceAppearance(value: { style: "classic" | "original"; dark: boolean }): Promise<void>;
+  setInterfaceMenuState(value: InterfaceMenuState): Promise<void>;
+  onInterfaceCommand(listener: (command: InterfaceCommand) => void): () => void;
   isMusicRunning(): Promise<boolean>;
   openMusic(): Promise<void>;
   loadCachedScan(): Promise<CachedScanResult>;

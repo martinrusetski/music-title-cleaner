@@ -1,0 +1,63 @@
+{
+  "source": "assets/web/reference/finder-lion.webp",
+  "source_sha256": "8a80a803411f08d2ee56ce1220e75bfcb4fd1afda73a0d172c6fdf66f29437d1",
+  "source_size": [
+    2560,
+    1441
+  ],
+  "scale": 0.5,
+  "sidebar": {
+    "selection_crop": [
+      18,
+      262,
+      20,
+      310
+    ],
+    "row_height_css": 24,
+    "label_font_size_css": 13,
+    "heading_font_size_css": 11,
+    "icon_size_css": 16,
+    "background_samples": {
+      "top": [
+        233,
+        237,
+        242
+      ],
+      "bottom": [
+        209,
+        217,
+        223
+      ]
+    },
+    "adaptations": "192px product width, drawn glyphs, count badges and disclosure states remain custom."
+  },
+  "scrollbar": {
+    "thumb_columns_source": [
+      1528,
+      1546
+    ],
+    "thumb_width_css": 9,
+    "neutral_samples": [
+      [
+        191,
+        191,
+        191
+      ],
+      [
+        196,
+        196,
+        196
+      ],
+      [
+        193,
+        193,
+        193
+      ]
+    ],
+    "adaptations": "Transparent SVG reconstructed from measured width, rounded ends and sampled neutral material. Variable thumb length and keyboard/drag behavior are product adaptations. No paired arrow buttons."
+  },
+  "exports": {
+    "sidebar-selection@2x.png": "dee187ea1a703a17e7253000fb3993eda6eaa6ba2274db85f2ccf2210a3d551f",
+    "scroll-thumb.svg": "91af825ca9fd1c37dd9ac4f65240189ea75678564e882d9460c14a2ba4e81c3c"
+  }
+}

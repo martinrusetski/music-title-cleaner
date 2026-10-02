@@ -1,5 +1,10 @@
+import { Button } from "../aqua/controls";
 import type { ApplyResult, PreflightIssue, WriterProgress } from "../../shared/history";
 import type { ApplyPlan } from "../applyPlan";
+import { useInterface } from "../aqua/appearance";
+import { useAttachedSheet } from "../aqua/useAttachedSheet";
+import { Progress } from "../aqua/Progress";
+import { useDialog } from "../aqua/useDialog";
 
 interface Props {
   plan: ApplyPlan | null;
@@ -21,6 +26,9 @@ function IssueList({ issues }: { issues?: PreflightIssue[] }) {
 }
 
 export function ApplySheet({ plan, applying, progress, result, onClose, onApply }: Props) {
+  const { classic } = useInterface();
+  const dialogRef = useDialog(Boolean(plan) && !classic, onClose, !applying);
+  const attached = useAttachedSheet(Boolean(plan) && classic, onClose, !applying);
   if (!plan) return null;
   const completed = result?.ok ? result.batch.operations.filter((operation) => operation.status === "applied").length : 0;
   const problems = result?.ok ? result.batch.operations.length - completed : 0;
@@ -29,8 +37,7 @@ export function ApplySheet({ plan, applying, progress, result, onClose, onApply 
     : progress.completed === 0
       ? `${progress.phase === "restoring" ? "Restoring" : "Applying"} ${progress.total} ${progress.total === 1 ? "change" : "changes"} in Music`
       : `${progress.completed} of ${progress.total} changes confirmed`;
-  return <div className="sheet-backdrop" role="presentation">
-    <section className="settings-sheet apply-sheet" role="dialog" aria-modal="true" aria-labelledby="apply-title">
+  const content = <>
       <header>
         <h2 id="apply-title">{result ? (result.ok ? "Changes finished" : "Nothing was changed") : applying ? "Applying changes" : "Review before applying"}</h2>
         <p>{result ? (result.ok ? "Every write was recorded in History." : result.message) : "The app will run a fresh identity and same-name check before touching Music."}</p>
@@ -45,7 +52,7 @@ export function ApplySheet({ plan, applying, progress, result, onClose, onApply 
           {plan.manuallyApprovedCount > 0 && <p className="manual-approval-note">{plan.manuallyApprovedCount} checked {plan.manuallyApprovedCount === 1 ? "song has" : "songs have"} a Review needed proposal. Applying confirms that you approve the displayed deletion.</p>}
           {plan.deferredAlbumCount > 0 && <p className="inline-warning">{plan.deferredAlbumCount} album {plan.deferredAlbumCount === 1 ? "change is" : "changes are"} not included because every song in the affected album is not checked.</p>}
           <p className="backup-note">Back up your Music library first. History can restore title and album values, but it cannot restore media files or every Music database change.</p>
-          {applying && <div className="apply-progress"><progress max={progress?.total || 1} value={progress?.completed || undefined} /><span>{progressLabel}</span></div>}
+          {applying && <div className="apply-progress"><Progress aria-label="Music changes" max={progress?.total || 1} value={progress && progress.total > 0 ? progress.completed : undefined} /><span>{progressLabel}</span></div>}
         </>}
         {result?.ok && <div className="apply-summary result-summary">
           <div><strong>{completed}</strong><span>confirmed</span></div>
@@ -54,9 +61,13 @@ export function ApplySheet({ plan, applying, progress, result, onClose, onApply 
         {result && !result.ok && <IssueList issues={result.issues} />}
       </div>
       <footer>
-        <button className="button" disabled={applying} onClick={onClose}>{result ? "Close" : "Cancel"}</button>
-        {!result && <button className="button primary" disabled={applying || plan.readyTrackCount === 0} onClick={onApply}>{applying ? "Applying…" : `Apply ${plan.readyTrackCount} ${plan.readyTrackCount === 1 ? "Song" : "Songs"}`}</button>}
+        <Button className="button" disabled={applying} onClick={classic ? attached.close : onClose}>{result ? "Close" : "Cancel"}</Button>
+        {!result && <Button className="button primary" disabled={applying || plan.readyTrackCount === 0} onClick={onApply}>{applying ? "Applying…" : `Apply ${plan.readyTrackCount} ${plan.readyTrackCount === 1 ? "Song" : "Songs"}`}</Button>}
       </footer>
-    </section>
+  </>;
+  return classic ? <dialog ref={attached.ref} className="sheet-backdrop aqua-attached-sheet" aria-labelledby="apply-title">
+    <div className="settings-sheet apply-sheet aqua-sheet-surface">{content}</div>
+  </dialog> : <div className="sheet-backdrop" role="presentation">
+    <section ref={dialogRef} tabIndex={-1} className="settings-sheet apply-sheet" role="dialog" aria-modal="true" aria-labelledby="apply-title">{content}</section>
   </div>;
 }

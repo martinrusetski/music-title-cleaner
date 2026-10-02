@@ -1,3 +1,6 @@
+import { useCommandMenu, type MenuOpening } from "./aqua/useCommandMenu";
+import { Progress } from "./aqua/Progress";
+import { Button, AquaSkin, WindowChrome } from "./aqua/controls";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { MusicScan, ScanProgress } from "../music/types";
 import { applyHistoryBatchToScan } from "../music/scanReconciliation";
@@ -5,13 +8,13 @@ import type { ApplyResult, WriterProgress } from "../shared/history";
 import { domainSettings, serializePreviewCsv, toReviewRow, type ProposalRow } from "./proposals";
 import { buildApplyPlan, type ApplyPlan } from "./applyPlan";
 import { clearVisiblePreviewSelection, selectReadyForPreview, setPreviewSelection } from "./previewSelection";
-import { loadPreviewSettings, savePreviewSettings } from "./settingsPersistence";
+import { loadPreviewSettings, PREVIEW_SETTINGS_KEY } from "./settingsPersistence";
 import { excludeIgnoredRows, loadIgnoredTrackIds, saveIgnoredTrackIds } from "./ignoredSongsPersistence";
 import { ApplyIcon, CheckIcon, CheckSquareIcon, CloseIcon, ExportIcon, HistoryIcon, IgnoreIcon, MoreIcon, RefreshIcon, SearchIcon, SettingsIcon, UncheckSquareIcon } from "./components/Icons";
 import { ApplySheet } from "./components/ApplySheet";
 import { ReviewTable } from "./components/ReviewTable";
-import { SettingsSheet } from "./components/SettingsSheet";
 import type { PreviewSettings } from "./viewTypes";
+import { useInterface } from "./aqua/appearance";
 
 type AppState = "loading-cache" | "idle" | "needs-music" | "scanning" | "ready" | "failed";
 type Filter = "all" | "ready" | "review" | "not-eligible";
@@ -25,7 +28,7 @@ const STAGE_LABELS: Record<ScanProgress["stage"], string> = {
 const EMPTY_IGNORED_TRACK_IDS = new Set<string>();
 
 function FilterButton({ label, count, active, onClick }: { label: string; count: number; active: boolean; onClick(): void }) {
-  return <button className={active ? "active" : ""} aria-pressed={active} onClick={onClick}>{label}<span>{count}</span></button>;
+  return <Button material="segment" className={active ? "active" : ""} aria-pressed={active} onClick={onClick}>{label}<span>{count}</span></Button>;
 }
 
 function EmptyState({ state, error, onScan, onOpenMusic }: { state: AppState; error: string; onScan(): void; onOpenMusic(): void }) {
@@ -38,19 +41,19 @@ function EmptyState({ state, error, onScan, onOpenMusic }: { state: AppState; er
       <p>{failed ? "Your library was not changed. The complete library must be read before a preview can be prepared." : needsMusic ? "Music Title Normalizer needs Music open so it can read your library. It will not start Music without your action." : "Find removable edition labels in song and album names. Scanning is local and nothing changes without your approval."}</p>
       {error && <div className="error-message" role="alert">{error}</div>}
       <div className="empty-actions">
-        {needsMusic && <button className="button" onClick={onOpenMusic}>Open Music</button>}
-        <button className="button primary" onClick={onScan}>{failed ? "Scan Again" : "Scan Library"}</button>
+        {needsMusic && <Button className="button" onClick={onOpenMusic}>Open Music</Button>}
+        <Button className="button primary" onClick={onScan}>{failed ? "Scan Again" : "Scan Library"}</Button>
       </div>
     </main>
   );
 }
 
 export default function App() {
+  const { classic } = useInterface();
   const [state, setState] = useState<AppState>("loading-cache");
   const [scan, setScan] = useState<MusicScan | null>(null);
   const [proposals, setProposals] = useState<ProposalRow[]>([]);
   const [settings, setSettings] = useState<PreviewSettings>(() => loadPreviewSettings(window.localStorage));
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [progress, setProgress] = useState<ScanProgress>({ stage: "connecting", completed: 0, total: 0 });
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -70,8 +73,26 @@ export default function App() {
   const [ignoredState, setIgnoredState] = useState<{ libraryId: string; persistentIds: Set<string> }>({ libraryId: "", persistentIds: new Set() });
   const searchRef = useRef<HTMLInputElement>(null);
   const footerMenuRef = useRef<HTMLDivElement>(null);
+  const footerMenuTrigger = useRef<HTMLButtonElement>(null);
+  const footerMenuPanel = useRef<HTMLDivElement>(null);
+  const [footerMenuOpening, setFooterMenuOpening] = useState<MenuOpening>("mouse");
   const deferredSearch = useDeferredValue(search.trim().toLocaleLowerCase("en-US"));
 
+  useEffect(() => {
+    const sync = (event?: StorageEvent) => {
+      if (!event || event.key === PREVIEW_SETTINGS_KEY) {
+        const next = loadPreviewSettings(window.localStorage);
+        if (!applying && JSON.stringify(next) !== JSON.stringify(settings)) {
+          setSettings(next); setSelected(new Set()); setHighlighted(new Set()); setExpanded(new Set()); setShowSelectedOnly(false); setApplyPlan(null);
+          setNotice("Preview updated. Selection was cleared for a fresh review.");
+        }
+      }
+      if (scan) setIgnoredState({ libraryId: scan.libraryId, persistentIds: loadIgnoredTrackIds(window.localStorage, scan.libraryId) });
+    };
+    sync();
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [applying, settings, scan?.libraryId]);
   useEffect(() => window.musicNormalizer.onScanProgress(setProgress), []);
   useEffect(() => window.musicNormalizer.onWriterProgress(setWriterProgress), []);
   useEffect(() => window.musicNormalizer.onSnapshotUpdated((batch) => {
@@ -136,25 +157,18 @@ export default function App() {
       persistentIds: loadIgnoredTrackIds(window.localStorage, scan.libraryId),
     });
   }, [scan?.libraryId]);
-  useEffect(() => {
-    if (!footerMenuOpen) return;
-    const close = (event: PointerEvent) => {
-      if (!footerMenuRef.current?.contains(event.target as Node)) setFooterMenuOpen(false);
-    };
-    window.addEventListener("pointerdown", close);
-    return () => window.removeEventListener("pointerdown", close);
-  }, [footerMenuOpen]);
+  useCommandMenu(footerMenuOpen, footerMenuPanel, () => setFooterMenuOpen(false), () => footerMenuTrigger.current, footerMenuOpening);
   useEffect(() => {
     if (highlighted.size > 0) setFooterMenuOpen(false);
   }, [highlighted.size]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (applyPlan) return;
       if (event.metaKey && event.key.toLocaleLowerCase("en-US") === "f") {
         event.preventDefault();
         searchRef.current?.focus();
       } else if (event.key === "Escape") {
         if (footerMenuOpen) setFooterMenuOpen(false);
-        else if (settingsOpen) setSettingsOpen(false);
         else if (highlighted.size) setHighlighted(new Set());
         else if (expanded.size) setExpanded(new Set());
         else if (search) setSearch("");
@@ -162,7 +176,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [expanded.size, footerMenuOpen, highlighted.size, search, settingsOpen]);
+  }, [expanded.size, footerMenuOpen, highlighted.size, search, applyPlan]);
 
   const ignoredPersistentIds = ignoredState.libraryId === scan?.libraryId ? ignoredState.persistentIds : EMPTY_IGNORED_TRACK_IDS;
   const reviewRows = useMemo(
@@ -297,39 +311,12 @@ export default function App() {
     setNotice(`${rowsToIgnore.length.toLocaleString()} song${rowsToIgnore.length === 1 ? "" : "s"} ignored.`);
   };
 
-  const resetIgnored = () => {
-    if (!scan || ignoredPersistentIds.size === 0) return;
-    if (!saveIgnoredTrackIds(window.localStorage, scan.libraryId, new Set())) {
-      setNotice("The ignore list could not be reset.");
-      return;
-    }
-    setIgnoredState({ libraryId: scan.libraryId, persistentIds: new Set() });
-    setNotice("Ignored songs are visible again.");
-  };
-
   const exportPreview = async () => {
     const visibleIds = new Set(searched.rows.map((row) => row.id));
     const selectedRows = selected.size ? proposals.filter((row) => selected.has(row.id)) : proposals.filter((row) => visibleIds.has(row.id));
     const result = await window.musicNormalizer.exportPreview(serializePreviewCsv(selectedRows));
     if (result.ok) setNotice(`Preview exported to ${result.filePath}`);
     else if (!result.canceled) setError(result.message ?? "The preview could not be exported.");
-  };
-
-  const updateSettings = (next: PreviewSettings) => {
-    const saved = savePreviewSettings(window.localStorage, next);
-    if (scan) {
-      setState("scanning");
-      setProgress({ stage: "preparing", completed: scan.tracks.length, total: scan.tracks.length });
-    }
-    setSettings(next);
-    setSelected(new Set());
-    setHighlighted(new Set());
-    setShowSelectedOnly(false);
-    setExpanded(new Set());
-    setSettingsOpen(false);
-    setNotice(saved
-      ? "Preview updated. Selection was cleared for a fresh review."
-      : "Preview updated, but these settings could not be saved for the next restart.");
   };
 
   const reviewApply = () => {
@@ -355,17 +342,53 @@ export default function App() {
     }
   };
 
+  const libraryActions = <>
+    <Button material="toolbar" className="button scan-button" disabled={state === "scanning" || state === "loading-cache" || refreshing} onClick={startScan}><RefreshIcon />{refreshing ? "Updating…" : scan ? "Update Library" : "Scan Library"}</Button>
+    <Button material="toolbar" className="icon-button" aria-label="History" title="History" onClick={() => window.musicNormalizer.openHistory()}><HistoryIcon /></Button>
+    <Button material="toolbar" className="icon-button" aria-label="Settings" title="Settings" onClick={() => window.musicNormalizer.openSettings()}><SettingsIcon /></Button>
+  </>;
+  const filters = <div className="segmented">
+    <FilterButton label="All" count={counts.all} active={filter === "all"} onClick={() => setFilter("all")} />
+    <FilterButton label="Ready" count={counts.ready} active={filter === "ready"} onClick={() => setFilter("ready")} />
+    <FilterButton label="Review needed" count={counts.review} active={filter === "review"} onClick={() => setFilter("review")} />
+    <FilterButton label="Not eligible" count={counts["not-eligible"]} active={filter === "not-eligible"} onClick={() => setFilter("not-eligible")} />
+  </div>;
+  const searchField = <label className="search"><AquaSkin material="search" /><SearchIcon /><input ref={searchRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search library" aria-label="Search changes" /></label>;
+
+  useEffect(() => {
+    const menuState = { canScan: state !== "scanning" && state !== "loading-cache" && !refreshing,
+      canExport: state === "ready" && (searched.rows.length > 0 || selected.size > 0), canReview: state === "ready" && selected.size > 0 && !needsRescan && !refreshing, hasPreview: state === "ready",
+      modalOpen: Boolean(applyPlan), filter };
+    void window.musicNormalizer.setInterfaceMenuState(menuState).catch((error: unknown) => console.error("Menu state could not be updated", error));
+    return window.musicNormalizer.onInterfaceCommand((command) => {
+      if (menuState.modalOpen) return;
+      if (command === "settings") void window.musicNormalizer.openSettings();
+      else if (command === "find" && menuState.hasPreview) searchRef.current?.focus();
+      else if (command === "update-library" && menuState.canScan) void startScan();
+      else if (command === "export-preview" && menuState.canExport) void exportPreview();
+      else if (command === "review-apply" && menuState.canReview) reviewApply();
+      else if (menuState.hasPreview && ["all", "ready", "review", "not-eligible"].includes(command)) setFilter(command as Filter);
+    });
+  }, [state, refreshing, searched.rows.length, selected, needsRescan, applyPlan, filter, startScan, exportPreview, reviewApply]);
+
   return (
     <div className="app">
+      <WindowChrome />
       <header className="titlebar">
         <div className="drag-region" />
         <div className="window-title">Music Title Normalizer</div>
-        <div className="title-actions">
-          <button className="icon-button" aria-label="History" title="History" onClick={() => window.musicNormalizer.openHistory()}><HistoryIcon /></button>
-          <button className="icon-button" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}><SettingsIcon /></button>
-          <button className="button scan-button" disabled={state === "scanning" || state === "loading-cache" || refreshing} onClick={startScan}><RefreshIcon />{refreshing ? "Updating…" : scan ? "Update Library" : "Scan Library"}</button>
-        </div>
+        {!classic && <div className="title-actions">
+          <Button material="toolbar" className="icon-button" aria-label="History" title="History" onClick={() => window.musicNormalizer.openHistory()}><HistoryIcon /></Button>
+          <Button material="toolbar" className="icon-button" aria-label="Settings" title="Settings" onClick={() => window.musicNormalizer.openSettings()}><SettingsIcon /></Button>
+          <Button material="toolbar" className="button scan-button" disabled={state === "scanning" || state === "loading-cache" || refreshing} onClick={startScan}><RefreshIcon />{refreshing ? "Updating…" : scan ? "Update Library" : "Scan Library"}</Button>
+        </div>}
       </header>
+
+      {classic && <section className="toolbar library-toolbar" aria-label="Library toolbar">
+        {state === "ready" && filters}
+        <div className="toolbar-actions" role="group" aria-label="Library actions">{libraryActions}</div>
+        {state === "ready" && searchField}
+      </section>}
 
       {state === "loading-cache" ? (
         <main className="scan-state">
@@ -378,22 +401,14 @@ export default function App() {
           <div className="spinner" aria-hidden="true" />
           <h1>{STAGE_LABELS[progress.stage]}</h1>
           <p>{progress.total ? `${progress.completed.toLocaleString()} of ${progress.total.toLocaleString()} songs` : "Checking access to your library…"}</p>
-          <progress max={progress.total || 1} value={progress.completed} />
+          <Progress aria-label="Library scan" max={progress.total || 1} value={progress.total > 0 ? progress.completed : undefined} />
           <small>This scan only reads Music. It does not change anything.</small>
         </main>
       ) : state !== "ready" ? (
         <><EmptyState state={state} error={error} onScan={startScan} onOpenMusic={openMusic} />{notice && <div className="toast" role="status">{notice}</div>}</>
       ) : (
         <main className="review-screen">
-          <section className="toolbar" aria-label="Preview filters">
-            <div className="segmented">
-              <FilterButton label="All" count={counts.all} active={filter === "all"} onClick={() => setFilter("all")} />
-              <FilterButton label="Ready" count={counts.ready} active={filter === "ready"} onClick={() => setFilter("ready")} />
-              <FilterButton label="Review needed" count={counts.review} active={filter === "review"} onClick={() => setFilter("review")} />
-              <FilterButton label="Not eligible" count={counts["not-eligible"]} active={filter === "not-eligible"} onClick={() => setFilter("not-eligible")} />
-            </div>
-            <label className="search"><SearchIcon /><input ref={searchRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search library" aria-label="Search changes" /></label>
-          </section>
+          {!classic && <section className="toolbar" aria-label="Preview filters">{filters}{searchField}</section>}
 
           <ReviewTable
             rows={searched.rows}
@@ -414,18 +429,18 @@ export default function App() {
               {highlighted.size > 0 ? (
                 <div className="footer-context-actions">
                   <span className="footer-highlight-count">{highlighted.size.toLocaleString()} selected</span>
-                  <button className="button footer-icon-button" disabled={highlightedEligibleCount === 0} aria-label="Check selected rows" title="Check selected rows" onClick={() => setChecked(highlighted, true)}><CheckSquareIcon /></button>
-                  <button className="button footer-icon-button" disabled={highlightedEligibleCount === 0} aria-label="Uncheck selected rows" title="Uncheck selected rows" onClick={() => setChecked(highlighted, false)}><UncheckSquareIcon /></button>
-                  <button className="button footer-ignore-button" onClick={() => ignoreRows(highlighted)}><IgnoreIcon />Ignore</button>
-                  <button className="button footer-icon-button" aria-label="Clear row selection" title="Clear row selection" onClick={() => setHighlighted(new Set())}><CloseIcon /></button>
+                  <Button className="button footer-icon-button" disabled={highlightedEligibleCount === 0} aria-label="Check selected rows" title="Check selected rows" onClick={() => setChecked(highlighted, true)}><CheckSquareIcon /></Button>
+                  <Button className="button footer-icon-button" disabled={highlightedEligibleCount === 0} aria-label="Uncheck selected rows" title="Uncheck selected rows" onClick={() => setChecked(highlighted, false)}><UncheckSquareIcon /></Button>
+                  <Button className="button footer-ignore-button" onClick={() => ignoreRows(highlighted)}><IgnoreIcon />Ignore</Button>
+                  <Button className="button footer-icon-button" aria-label="Clear row selection" title="Clear row selection" onClick={() => setHighlighted(new Set())}><CloseIcon /></Button>
                 </div>
               ) : (
                 <div className="footer-default-actions">
-                  <button className="button footer-check-ready" onClick={selectReady}><CheckIcon />Check Ready</button>
+                  <Button className="button footer-check-ready" onClick={selectReady}><CheckIcon />Check Ready</Button>
                   <div className="footer-overflow" ref={footerMenuRef}>
-                    <button className="button footer-icon-button" aria-label="More selection actions" title="More selection actions" aria-haspopup="menu" aria-expanded={footerMenuOpen} onClick={() => setFooterMenuOpen((open) => !open)}><MoreIcon /></button>
+                    <Button className="button footer-icon-button" aria-label="More selection actions" title="More selection actions" ref={footerMenuTrigger} aria-haspopup="menu" aria-expanded={footerMenuOpen} onClick={(event) => { setFooterMenuOpening(event.detail === 0 ? "first" : "mouse"); setFooterMenuOpen(open => !open); }} onKeyDown={(event) => { if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setFooterMenuOpening(event.key === "ArrowUp" ? "last" : "first"); setFooterMenuOpen(true); } }}><MoreIcon /></Button>
                     {footerMenuOpen && (
-                      <div className="row-context-menu footer-overflow-menu" role="menu">
+                      <div className="row-context-menu footer-overflow-menu" ref={footerMenuPanel} tabIndex={-1} role="menu" aria-label="Selection actions">
                         <button role="menuitem" disabled={visibleCheckedCount === 0} onClick={() => { clearVisibleSelection(); setFooterMenuOpen(false); }}>Uncheck Visible</button>
                       </div>
                     )}
@@ -434,16 +449,15 @@ export default function App() {
               )}
             </div>
             <div className="footer-actions">
-              {selected.size > 0 && <button className="button" aria-pressed={showSelectedOnly} onClick={() => { setFilter("all"); setSearch(""); setShowSelectedOnly((current) => !current); }}>{showSelectedOnly ? "Show All" : "Show Checked"}</button>}
-              <button className="button" disabled={searched.rows.length === 0 && selected.size === 0} onClick={exportPreview}><ExportIcon />Export Preview</button>
-              <button className="button primary" disabled={selected.size === 0 || needsRescan || refreshing} onClick={reviewApply}><ApplyIcon />{refreshing ? "Updating Library" : needsRescan ? "Scan Again to Apply" : "Review & Apply"}</button>
+              {selected.size > 0 && <Button className="button" aria-pressed={showSelectedOnly} onClick={() => { setFilter("all"); setSearch(""); setShowSelectedOnly((current) => !current); }}>{showSelectedOnly ? "Show All" : "Show Checked"}</Button>}
+              <Button className="button" disabled={searched.rows.length === 0 && selected.size === 0} onClick={exportPreview}><ExportIcon />Export Preview</Button>
+              <Button className="button primary" disabled={selected.size === 0 || needsRescan || refreshing} onClick={reviewApply}><ApplyIcon />{refreshing ? "Updating Library" : needsRescan ? "Scan Again to Apply" : "Review & Apply"}</Button>
             </div>
           </footer>
         </main>
       )}
 
       {notice && state === "ready" && <div className="toast" role="status">{notice}</div>}
-      <SettingsSheet open={settingsOpen} value={settings} ignoredCount={ignoredPersistentIds.size} onClose={() => setSettingsOpen(false)} onApply={updateSettings} onResetIgnored={resetIgnored} />
       <ApplySheet plan={applyPlan} applying={applying} progress={writerProgress} result={applyResult} onClose={() => { if (!applying) setApplyPlan(null); }} onApply={applyChanges} />
     </div>
   );

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, Menu } from "electron";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,9 +16,12 @@ import { HistoryStore } from "../src/history/historyStore.js";
 import { WriterService } from "../src/writer/writerService.js";
 import { DEFAULT_NORMALIZER_SETTINGS } from "../src/domain/proposals.js";
 import type { ApplyRequest } from "../src/shared/history.js";
+import type { InterfaceCommand, InterfaceMenuState } from "../src/shared/api.js";
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
 let historyWindow: BrowserWindow | null = null;
+let settingsWindow: BrowserWindow | null = null;
+let mainWindow: BrowserWindow | null = null;
 let historyStore: HistoryStore;
 let snapshotStore: SnapshotStore;
 let writerService: WriterService;
@@ -68,7 +71,7 @@ function finishDeferredQuit(): void {
   app.quit();
 }
 
-function loadWindow(window: BrowserWindow, route?: "history"): void {
+function loadWindow(window: BrowserWindow, route?: "history" | "settings"): void {
   const developmentUrl = process.env.VITE_DEV_SERVER_URL;
   if (developmentUrl) {
     const url = new URL(developmentUrl);
@@ -87,7 +90,7 @@ function createWindow(): void {
     minHeight: 560,
     title: "Music Title Normalizer",
     titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 18, y: 17 },
+    trafficLightPosition: { x: 10, y: 6 },
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#1c1c1e" : "#f5f5f7",
     show: false,
     webPreferences: {
@@ -97,6 +100,9 @@ function createWindow(): void {
       sandbox: true,
     },
   });
+
+  mainWindow = window;
+  window.on("closed", () => { mainWindow = null; });
 
   window.once("ready-to-show", () => window.show());
   loadWindow(window);
@@ -115,7 +121,7 @@ function openHistoryWindow(): void {
     minHeight: 560,
     title: "History",
     titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 18, y: 17 },
+    trafficLightPosition: { x: 10, y: 6 },
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#1c1c1e" : "#f5f5f7",
     show: false,
     webPreferences: {
@@ -130,6 +136,22 @@ function openHistoryWindow(): void {
   loadWindow(historyWindow, "history");
 }
 
+function openSettingsWindow(): void {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    if (settingsWindow.isMinimized()) settingsWindow.restore();
+    settingsWindow.show(); settingsWindow.focus(); return;
+  }
+  settingsWindow = new BrowserWindow({
+    width: 600, height: 580, minWidth: 600, minHeight: 580, title: "Settings",
+    titleBarStyle: "hiddenInset", trafficLightPosition: { x: 10, y: 6 },
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#29323b" : "#ececec", show: false,
+    webPreferences: { preload: path.join(moduleDirectory, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  settingsWindow.once("ready-to-show", () => settingsWindow?.show());
+  settingsWindow.on("closed", () => { settingsWindow = null; });
+  loadWindow(settingsWindow, "settings");
+}
+
 function broadcastSnapshotUpdate(batch: import("../src/shared/history.js").SnapshotUpdate): void {
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.webContents.isDestroyed()) window.webContents.send("music:snapshot-updated", batch);
@@ -137,6 +159,52 @@ function broadcastSnapshotUpdate(batch: import("../src/shared/history.js").Snaps
 }
 
 app.whenReady().then(() => {
+  const command = (value: InterfaceCommand) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.show(); mainWindow.focus();
+    mainWindow.webContents.send("ui:command", value);
+  };
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: app.getName(), submenu: [{ role: "about" }, { type: "separator" }, { id: "settings", label: "Settings…", accelerator: "CmdOrCtrl+,", click: openSettingsWindow }, { type: "separator" }, { role: "services" }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }] },
+    { label: "File", submenu: [
+      { id: "scan", label: "Update Library", enabled: false, click: () => command("update-library") },
+      { id: "export", label: "Export Preview…", enabled: false, click: () => command("export-preview") },
+      { id: "review", label: "Review & Apply…", enabled: false, click: () => command("review-apply") },
+      { type: "separator" }, { role: "close" },
+    ] },
+    { label: "Edit", submenu: [{ role: "undo" }, { role: "redo" }, { type: "separator" }, { role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "pasteAndMatchStyle" }, { role: "delete" }, { role: "selectAll" }, { type: "separator" }, { id: "find", label: "Find in Library", accelerator: "CmdOrCtrl+F", click: () => command("find") }] },
+    { label: "View", submenu: [
+      { id: "history", label: "History", accelerator: "CmdOrCtrl+Shift+H", click: openHistoryWindow },
+      { type: "separator" },
+      ...([['all', 'All Changes'], ['ready', 'Ready'], ['review', 'Review Needed'], ['not-eligible', 'Not Eligible']] as const).map(([value, label]) => ({ id: `filter-${value}`, label, type: "radio" as const, checked: value === "all", click: () => command(value) })),
+      { type: "separator" }, { role: "togglefullscreen" },
+    ] },
+    { role: "windowMenu" },
+  ]));
+  ipcMain.handle("settings:open", openSettingsWindow);
+  ipcMain.handle("ui:menu-state", (event, value: unknown) => {
+    if (event.sender !== mainWindow?.webContents || !value || typeof value !== "object") return;
+    const state = value as InterfaceMenuState;
+    if (![state.canScan, state.canExport, state.canReview, state.hasPreview, state.modalOpen].every((flag) => typeof flag === "boolean") || !["all", "ready", "review", "not-eligible"].includes(state.filter)) throw new Error("Invalid interface menu state.");
+    const menu = Menu.getApplicationMenu();
+    const enable = (id: string, enabled: boolean) => { const item = menu?.getMenuItemById(id); if (item) item.enabled = enabled; };
+    enable("scan", state.canScan && !state.modalOpen); enable("export", state.canExport && !state.modalOpen); enable("review", state.canReview && !state.modalOpen);
+    for (const id of ["settings", "history"]) enable(id, !state.modalOpen);
+    enable("find", state.hasPreview && !state.modalOpen);
+    for (const filter of ["all", "ready", "review", "not-eligible"]) {
+      const item = menu?.getMenuItemById(`filter-${filter}`);
+      if (item) { item.checked = state.filter === filter; item.enabled = state.hasPreview && !state.modalOpen; }
+    }
+  });
+  ipcMain.handle("ui:appearance", (event, value: unknown) => {
+    if (!value || typeof value !== "object") throw new Error("Invalid interface appearance.");
+    const appearance = value as { style?: unknown; dark?: unknown };
+    if ((appearance.style !== "classic" && appearance.style !== "original") || typeof appearance.dark !== "boolean") throw new Error("Invalid interface appearance.");
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window || window.isDestroyed()) return;
+    window.setWindowButtonPosition(appearance.style === "classic" ? { x: 10, y: 6 } : { x: 18, y: 17 });
+    window.setBackgroundColor(appearance.style === "classic" ? appearance.dark ? "#29323b" : "#ececec" : nativeTheme.shouldUseDarkColors ? "#1c1c1e" : "#f5f5f7");
+  });
   historyStore = new HistoryStore(path.join(app.getPath("userData"), "History"));
   snapshotStore = new SnapshotStore(path.join(app.getPath("userData"), "Snapshots"));
   historyStore.recoverInterrupted();

@@ -1,0 +1,28 @@
+{
+  "skill_version": "1.13",
+  "source": "Canonical classic-aqua-ui assets/web/lion",
+  "unmodified_copies": {
+    "check-off.svg": "d759e0b08a21a52826abb3684b4e77e7a9d3adf49110894c5cfcdbe836f35e7d",
+    "check-on.svg": "370e992bedcba922bcb6c0d518fa30599c6f92b01dfcf670ae1cf490bfd428b8",
+    "panel-box.svg": "6858dfd9054ef4fbeeb261734be643a61cbc9b8750996d77bd8ad2bbfd4e20c3",
+    "panel-tab-neutral.svg": "e57fa69eacfed24ced63df091810a0d15386aefc8e458c155693b1d61587c003",
+    "panel-tab-selected.svg": "4ddd6d2902b0c439827608e3fe73ca5a119833ffe05f919a9615c091dc7e3b72",
+    "popup.svg": "9b776ff79ee7a379e017ceb521a172daba643d0d0e8829847315f644c300a4b8",
+    "progress-determinate@2x.png": "2195656a4510d7a04811cf20cfb7d76a53fd1d047f239bbdee7ec202a92186f3",
+    "progress-indeterminate@2x.png": "54728d33a17efa7b0d2988a57d0edc30666190b9f82d95ba4f1bab713b62458a",
+    "progress-track.svg": "ddd34cf2e635c18a708ad959753aaef3bb9883dc9ec2928a0ec3dfa12897e751",
+    "push-neutral.svg": "74d7fd2cf09318ed62aa0a042ca0e724b45406aabe5f5ddf633e3629f03ba98f",
+    "push-primary.svg": "fd10c597bc8d919d29b39c7f7ebff1cafbcf973834f01618fc230ef1ebbe5f40",
+    "scroll-thumb.svg": "91af825ca9fd1c37dd9ac4f65240189ea75678564e882d9460c14a2ba4e81c3c",
+    "search.svg": "6be53e8434fd836421359e4e9af5f27a436b48821bd974cd7df2d829b2173c93",
+    "sidebar-selection@2x.png": "dee187ea1a703a17e7253000fb3993eda6eaa6ba2274db85f2ccf2210a3d551f"
+  },
+  "adaptations": [
+    "React painter uses the shared Lion fixed-cap recipes and 1px overlap",
+    "Native CSS scrollbars use the measured neutral colors, 9px thumb and 15px rail",
+    "Two-line batch history rows retain timestamp and result information",
+    "Dark Aqua uses the shared blue branch and existing neutral filters",
+    "Toolbar filter groups use the 23px shared outer bezel; selected interior joins retain the straight x=348,y=110,w=4,h=44 Lion Finder strip, mirrored for the inferred left join",
+    "Toolbar commands and filters share 23px boxes, .5px face positioning and the dark-chrome filter; nested artwork opacity is reset to 1 while count labels retain .72 opacity"
+  ]
+}

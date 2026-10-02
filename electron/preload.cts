@@ -3,6 +3,14 @@ import type { MusicNormalizerApi } from "../src/shared/api.js";
 import type { ScanProgress } from "../src/music/types.js";
 
 const api: MusicNormalizerApi = {
+  openSettings: () => ipcRenderer.invoke("settings:open"),
+  setInterfaceAppearance: (value) => ipcRenderer.invoke("ui:appearance", value),
+  setInterfaceMenuState: (value) => ipcRenderer.invoke("ui:menu-state", value),
+  onInterfaceCommand: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, command: import("../src/shared/api.js").InterfaceCommand) => listener(command);
+    ipcRenderer.on("ui:command", handler);
+    return () => ipcRenderer.removeListener("ui:command", handler);
+  },
   isMusicRunning: () => ipcRenderer.invoke("music:is-running"),
   openMusic: () => ipcRenderer.invoke("music:open"),
   loadCachedScan: () => ipcRenderer.invoke("music:cached-scan"),

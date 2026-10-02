@@ -131,7 +131,7 @@ Performance acceptance uses 10,000, 50,000 and 100,000 synthetic tracks, includi
 
 ## Interface
 
-Visual direction: [dense Song and Album table mockup](docs/mockups/review-changes-v3.png). The generated image uses fictional data and is a layout reference, not a working app or exact behavioral specification. Confirmed decisions below override its checked-by-default rows, row index, filter names, linked-transfer status and Apply controls.
+Current visual direction and validation: [Classic Aqua interface](docs/design/README.md). The original dense Song and Album layout mockup is retained in the ignored local redesign archive and earlier Git history. It used fictional data and was a layout reference; the confirmed decisions below override its checked-by-default rows, row index, filter names, linked-transfer status and Apply controls.
 
 The app opens directly to the main window. Before the first scan, show a compact empty state: `Find removable edition labels in song and album names. Scanning is local and nothing changes without your approval.` Its primary action is `Scan Library`; there is no onboarding carousel. If Music is closed, explain why it is needed and offer an explicit `Open Music` action.
 
