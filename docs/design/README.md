@@ -1,5 +1,7 @@
 # Classic Aqua interface
 
+The [15 November 2026 Figma mockup](figma-aqua-redesign.md) is the editable next-iteration design on the app’s page in Aqua Controls. The implementation and validation record below describe the currently installed interface.
+
 Music Title Normalizer uses the Lion-era Classic Aqua direction from the portable [Classic Aqua UI kit](../design-kits/README.md), version 1.13. Light Aqua uses silver Finder chrome, compact source-backed controls and local Lucida Grande. Dark Aqua is the approved custom Midnight Glass palette applied to the same control geometry; it is not a historical Apple dark theme. The kit contains the reusable research, references, galleries and conversion recipes for other apps.
 
 ## Appearance and rollback

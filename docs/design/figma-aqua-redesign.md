@@ -1,0 +1,31 @@
+# Figma Aqua mockup - 15 November 2026
+
+This is the editable design for the next UI iteration, on the [Music Title Normalizer page in Aqua Controls](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=3-2). Martin's earlier screen stays as [00](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-50279) for reference. The running Electron app has not been changed. Music examples are fictional.
+
+## Frames
+
+- [01 · Ready to Apply](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-98701)
+- [02 · Needs Review with Song Info](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-100169)
+- [03 · Action menu](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-101424)
+- [04 · Apply sheet](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-103050)
+- [05 · Applying](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-104618)
+- [06 · History window](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-106157)
+- [07 · First launch](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-106752)
+- [08 · Scanning](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-107104)
+- [09 · Preferences](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-92684)
+
+## Structure and behavior
+
+The main window has a toolbar, a filter bar, the song list and a status bar. The toolbar holds Scan, Apply, the Action menu, the Song Info toggle and search. The filter bar holds Ready, Needs Review, Not Eligible and Ignored, each with a count. The status bar shows song and checked counts.
+
+Rows are 20 px with alternating stripes, a checkbox column, and Song, Album and Artist columns. Removed fragments are struck through in secondary text. There is no inline detail pane or disclosure column. Song Info (Command-I, the ⓘ toggle or the Action menu) is a utility panel for the highlighted song: the change, a one-line review reason, track details, an Apply this change checkbox and Ignore Song.
+
+The Apply sheet attaches below the toolbar; Cancel is the default button. While applying, the status bar shows a spinner, the count and Stop. Written rows dim and the current row shows a spinner. The first scan uses the empty list area.
+
+History is a separate window opened from the Action menu or Command-Shift-H. It is an outline list: each batch is a row with a disclosure triangle and a song count, and its songs are indented beneath it in Song, Album and Result columns. A single Restore… button restores the selected songs or a selected batch. Songs edited in Music after a batch are marked and left alone. Preferences is a single non-resizable pane, with Clean up fields, Remove labels and Appearance, and changes take effect immediately.
+
+## Library mapping
+
+The frames use linked Aqua Controls instances: Window chrome, Toolbar text, menu and toggle buttons, Toolbar search, Search scope strip and button, Column header, Content row, Disclosure triangle, Scrollbar, Checkbox, Asynchronous progress indicator, Progress, Window status bar, Button, Dialog (Sheet) with Alert content, Menu panel, item and separator, Title bar (Standard and Utility), Info section, Inspector metadata row, Preferences checkbox and Selection popup. Each table cell is an auto-layout frame inside the Content row's Cells slot, stretched to the row height and vertically centered. Row checkboxes are clones of an 18 px checkbox instance, because a fresh Checkbox instance with an empty label keeps its 57 px width in the native plugin runtime.
+
+Implementation stays in Electron/React. Replacing inline reasons with Song Info, moving apply progress to the status bar, grouping History by batch and making Preferences one pane are product changes to confirm before implementation.
