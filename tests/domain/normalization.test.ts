@@ -99,6 +99,95 @@ describe("normalizeMusicName", () => {
     });
   });
 
+  it.each([
+    ["Back Street Kids (2021 - Remaster)", "Back Street Kids"],
+    ["All Moving Parts (Stand Still) [2021 - Remaster]", "All Moving Parts (Stand Still)"],
+    ["Ballet (2019 Bob Ludwig Remastering)", "Ballet"],
+    ["Ace of Spades (40th Anniversary Master)", "Ace of Spades"],
+    ["Album (10 Year Anniversary Edition)", "Album"],
+    ["Album (Tenth Anniversary Edition)", "Album"],
+    ["Album (Twenty-Fifth Anniversary)", "Album"],
+    ["Album (30th Anniversary Expanded Edition)", "Album"],
+    ["Song (Bonus)", "Song"],
+    ["Album (Bonus Edition)", "Album"],
+    ["Album \u2013 Bonus Tracks Edition", "Album"],
+    ["Album (30th Anniversary) - EP", "Album - EP"],
+    ["Album [Deluxe Edition] - Single", "Album - Single"],
+  ])("recognizes library variant %s", (input, expected) => {
+    expect(normalizeMusicName(input)).toMatchObject({
+      disposition: "automatic",
+      proposed: expected,
+    });
+  });
+
+  it.each([
+    ["Diamonds And Rust (2026 Remixed & Remastered)", "Diamonds And Rust (2026 Remixed)"],
+    ["Song (Remastered & Remixed)", "Song (Remixed)"],
+    ["Song (Remixed And Remastered 2017)", "Song (Remixed)"],
+    ["Song (Live \u2013 2011 Remaster)", "Song (Live)"],
+  ])("drops the connector together with the mastering fragment in %s", (input, expected) => {
+    expect(normalizeMusicName(input)).toMatchObject({
+      disposition: "automatic",
+      proposed: expected,
+    });
+  });
+
+  it("keeps a disabled label in place and still cleans the qualifier before it", () => {
+    const rules = new Set(["remaster"] as const);
+    expect(normalizeMusicName("Definitely Maybe (Remastered) [Deluxe]", rules)).toMatchObject({
+      disposition: "automatic",
+      proposed: "Definitely Maybe [Deluxe]",
+    });
+    expect(normalizeMusicName("Album  (2011 Remaster)  (Deluxe Edition)", rules)).toMatchObject({
+      disposition: "automatic",
+      proposed: "Album  (Deluxe Edition)",
+    });
+    expect(normalizeMusicName("Album (Deluxe)", rules)).toMatchObject({
+      disposition: "unchanged",
+      proposed: "Album (Deluxe)",
+    });
+  });
+
+  it("still does not reach through an unknown block to a disabled one", () => {
+    const rules = new Set(["remaster"] as const);
+    expect(normalizeMusicName("Album (Remastered) (Demo) [Deluxe]", rules)).toMatchObject({
+      disposition: "unchanged",
+    });
+  });
+
+  it.each([
+    ["Purple Rain (Live In Syracuse, March 30, 1985 (2022 Remaster))", "Purple Rain (Live In Syracuse, March 30, 1985)"],
+    ["Back in Tokio ((Live) [2019 Bob Ludwig Remastering])", "Back in Tokio (Live)"],
+  ])("proposes the inner cleanup for nested %s but keeps it in review", (input, expected) => {
+    expect(normalizeMusicName(input)).toMatchObject({
+      disposition: "review",
+      proposed: expected,
+    });
+  });
+
+  it.each([
+    ["Motion Sickness (Demo - Bonus Track)", "Motion Sickness (Demo)"],
+    ["Restless (Extended Version - 2026 Mix)", "Restless (2026 Mix)"],
+    ["Shout (UK Version / Extended Version)", "Shout (UK Version)"],
+  ])("keeps the other text when a separated label shares %s", (input, expected) => {
+    expect(normalizeMusicName(input)).toMatchObject({
+      disposition: "review",
+      proposed: expected,
+    });
+  });
+
+  it.each([
+    "1970 (Bonus Single Mix)",
+    "Funky Drummer (Bonus Beat Reprise)",
+    "Song (1966 Pre-Master Mix)",
+    "Song - Single",
+  ])("does not treat related wording as a label: %s", (input) => {
+    expect(normalizeMusicName(input)).toMatchObject({
+      disposition: "unchanged",
+      proposed: input,
+    });
+  });
+
   it("proposes removing a complete unrecognized mixed block but keeps it in review", () => {
     expect(normalizeMusicName("Song (XX Anniversary RemiXX)")).toMatchObject({
       disposition: "review",
