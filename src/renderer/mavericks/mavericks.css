@@ -250,8 +250,13 @@ button { background: none; border: 0; padding: 0; }
 
 /* ---------- Checkbox ---------- */
 .checkbox { display: inline-flex; align-items: center; gap: 1px; vertical-align: top; }
-.checkbox-box { width: 18px; height: 16px; flex: none; background: -0.5px 0 / 19px 17px no-repeat; }
-.checkbox-box[data-checked="yes"] { background-position: -0.5px -0.5px; background-size: 19px 17.5px; }
+/* The state rules below put the artwork in .checkbox-box's background-image at zero size; ::before inherits and paints it,
+   so glows and shadows can extend past the box (a background clips at its edge). Offsets and sizes are the exported
+   images' render outsets and 2x sizes (aqua-art.meta.json). */
+.checkbox-box { position: relative; width: 18px; height: 16px; flex: none; background: 0 0 / 0 0 no-repeat; }
+.checkbox-box::before { content: ""; position: absolute; left: -0.5px; top: 0; width: 19px; height: 17px; background: inherit; background-size: 100% 100%; pointer-events: none; }
+.checkbox-box[data-checked="yes"]::before { top: -0.5px; height: 17.5px; }
+:root[data-theme="dark"] .checkbox:not([aria-disabled="true"]) .checkbox-box[data-checked="yes"]::before { top: -2px; height: 19px; }
 .checkbox-box[data-checked="no"] { background-image: var(--checkbox-regular-no-normal); }
 .checkbox-box[data-checked="yes"] { background-image: var(--checkbox-regular-yes-normal); }
 .checkbox-box[data-checked="mixed"] { background-image: var(--checkbox-regular-mixed-normal); }
@@ -261,8 +266,10 @@ button { background: none; border: 0; padding: 0; }
 .checkbox[aria-disabled="true"] .checkbox-box[data-checked="no"] { background-image: var(--checkbox-regular-no-disabled); }
 .checkbox[aria-disabled="true"] .checkbox-box[data-checked="yes"] { background-image: var(--checkbox-regular-yes-disabled); }
 .checkbox[aria-disabled="true"] .checkbox-box[data-checked="mixed"] { background-image: var(--checkbox-regular-mixed-disabled); }
-.checkbox.small .checkbox-box { width: 14px; height: 14px; background-size: 49.5px 14.5px; background-position: -0.5px 0; }
-.checkbox.small .checkbox-box[data-checked="yes"] { background-size: 49.5px 15px; background-position: -0.5px -0.5px; }
+.checkbox.small .checkbox-box { width: 14px; height: 14px; }
+.checkbox.small .checkbox-box::before { width: 49.5px; height: 14.5px; }
+.checkbox.small .checkbox-box[data-checked="yes"]::before { height: 15px; }
+:root[data-theme="dark"] .checkbox.small:not([aria-disabled="true"]) .checkbox-box[data-checked="yes"]::before { top: -1.5px; height: 16.5px; }
 .checkbox.small .checkbox-box[data-checked="no"] { background-image: var(--checkbox-small-no-normal); }
 .checkbox.small .checkbox-box[data-checked="yes"] { background-image: var(--checkbox-small-yes-normal); }
 .checkbox.small .checkbox-box[data-checked="mixed"] { background-image: var(--checkbox-small-mixed-normal); }

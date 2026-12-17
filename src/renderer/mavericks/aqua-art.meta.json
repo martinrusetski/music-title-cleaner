@@ -1,0 +1,1738 @@
+{
+ "action-disabled-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "action-disabled-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "action-inactive-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "action-inactive-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "action-normal-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "action-normal-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "action-open-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "action-open-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "button-neutral-disabled-regular-dark": {
+  "w": 84,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-neutral-disabled-regular-light": {
+  "w": 84,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-neutral-disabled-small-dark": {
+  "w": 80,
+  "h": 18,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-neutral-disabled-small-light": {
+  "w": 80,
+  "h": 18,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-neutral-normal-regular-dark": {
+  "w": 84,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-neutral-normal-regular-light": {
+  "w": 84,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-neutral-normal-small-dark": {
+  "w": 80,
+  "h": 18,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-neutral-normal-small-light": {
+  "w": 80,
+  "h": 18,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-neutral-pressed-regular-dark": {
+  "w": 84,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-neutral-pressed-regular-light": {
+  "w": 84,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-neutral-pressed-small-dark": {
+  "w": 80,
+  "h": 18,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-neutral-pressed-small-light": {
+  "w": 80,
+  "h": 18,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-primary-disabled-regular-dark": {
+  "w": 84,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-primary-disabled-regular-light": {
+  "w": 84,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-primary-disabled-small-dark": {
+  "w": 80,
+  "h": 18,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-primary-disabled-small-light": {
+  "w": 80,
+  "h": 18,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-primary-normal-regular-dark": {
+  "w": 84,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-primary-normal-regular-light": {
+  "w": 84,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-primary-normal-small-dark": {
+  "w": 80,
+  "h": 18,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-primary-normal-small-light": {
+  "w": 80,
+  "h": 18,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-primary-pressed-regular-dark": {
+  "w": 84,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-primary-pressed-regular-light": {
+  "w": 84,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-primary-pressed-small-dark": {
+  "w": 80,
+  "h": 18,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-primary-pressed-small-light": {
+  "w": 80,
+  "h": 18,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "button-rounded-disabled-mini-dark": {
+  "w": 60,
+  "h": 12.86,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "button-rounded-disabled-mini-light": {
+  "w": 60,
+  "h": 12.86,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "button-rounded-normal-mini-dark": {
+  "w": 60,
+  "h": 12.86,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "button-rounded-normal-mini-light": {
+  "w": 60,
+  "h": 12.86,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "button-rounded-pressed-mini-dark": {
+  "w": 60,
+  "h": 12.86,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "button-rounded-pressed-mini-light": {
+  "w": 60,
+  "h": 12.86,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-regular-mixed-disabled-dark": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-regular-mixed-disabled-light": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-regular-mixed-inactive-dark": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-regular-mixed-inactive-light": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-regular-mixed-normal-dark": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-regular-mixed-normal-light": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-regular-mixed-pressed-dark": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-regular-mixed-pressed-light": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-regular-no-disabled-dark": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-regular-no-disabled-light": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-regular-no-inactive-dark": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-regular-no-inactive-light": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-regular-no-normal-dark": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-regular-no-normal-light": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-regular-no-pressed-dark": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-regular-no-pressed-light": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-regular-yes-disabled-dark": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-regular-yes-disabled-light": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-regular-yes-inactive-dark": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-regular-yes-inactive-light": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-regular-yes-normal-dark": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 2,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-regular-yes-normal-light": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-regular-yes-pressed-dark": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 2,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-regular-yes-pressed-light": {
+  "w": 18,
+  "h": 16,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-small-mixed-disabled-dark": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-small-mixed-disabled-light": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-small-mixed-inactive-dark": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-small-mixed-inactive-light": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-small-mixed-normal-dark": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-small-mixed-normal-light": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-small-mixed-pressed-dark": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-small-mixed-pressed-light": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-small-no-disabled-dark": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-small-no-disabled-light": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-small-no-inactive-dark": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-small-no-inactive-light": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-small-no-normal-dark": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-small-no-normal-light": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-small-no-pressed-dark": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-small-no-pressed-light": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-small-yes-disabled-dark": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-small-yes-disabled-light": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-small-yes-inactive-dark": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-small-yes-inactive-light": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-small-yes-normal-dark": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 1.5,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-small-yes-normal-light": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0,
+  "b": 0.5
+ },
+ "checkbox-small-yes-pressed-dark": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 1.5,
+  "r": 0,
+  "b": 1
+ },
+ "checkbox-small-yes-pressed-light": {
+  "w": 48.85,
+  "h": 13.71,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0,
+  "b": 0.5
+ },
+ "chrome-inactive-dark": {
+  "w": 300,
+  "h": 55,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "chrome-inactive-light": {
+  "w": 300,
+  "h": 55,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "chrome-normal-dark": {
+  "w": 300,
+  "h": 55,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "chrome-normal-light": {
+  "w": 300,
+  "h": 55,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "disclosure-collapsed-normal-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "disclosure-collapsed-normal-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "disclosure-collapsed-pressed-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "disclosure-collapsed-pressed-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "disclosure-expanded-normal-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "disclosure-expanded-normal-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "disclosure-expanded-pressed-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "disclosure-expanded-pressed-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "header-ascending-dark": {
+  "w": 100,
+  "h": 17,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "header-ascending-light": {
+  "w": 100,
+  "h": 17,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "header-descending-dark": {
+  "w": 100,
+  "h": 17,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "header-descending-light": {
+  "w": 100,
+  "h": 17,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "header-none-dark": {
+  "w": 100,
+  "h": 17,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "header-none-light": {
+  "w": 100,
+  "h": 17,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "icon-music-note-dark": {
+  "w": 64,
+  "h": 64,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "icon-music-note-light": {
+  "w": 64,
+  "h": 64,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "icon-warning-dark": {
+  "w": 24,
+  "h": 24,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "icon-warning-light": {
+  "w": 24,
+  "h": 24,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "info-disabled-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "info-disabled-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "info-inactive-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "info-inactive-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "info-normal-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "info-normal-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "info-pressed-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "info-pressed-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "info-selected-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "info-selected-inactive-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "info-selected-inactive-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "info-selected-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "light-close-hover-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0.5,
+  "b": 0.5
+ },
+ "light-close-hover-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0.5,
+  "b": 0.5
+ },
+ "light-close-inactive-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "light-close-inactive-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "light-close-normal-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0.5,
+  "b": 0.5
+ },
+ "light-close-normal-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0.5,
+  "b": 0.5
+ },
+ "light-minimize-hover-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0.5,
+  "b": 0.5
+ },
+ "light-minimize-hover-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0.5,
+  "b": 0.5
+ },
+ "light-minimize-inactive-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "light-minimize-inactive-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "light-minimize-normal-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0.5,
+  "b": 0.5
+ },
+ "light-minimize-normal-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0.5,
+  "b": 0.5
+ },
+ "light-zoom-hover-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0.5,
+  "b": 0.5
+ },
+ "light-zoom-hover-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0.5,
+  "b": 0.5
+ },
+ "light-zoom-inactive-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "light-zoom-inactive-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0.5
+ },
+ "light-zoom-normal-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0.5,
+  "b": 0.5
+ },
+ "light-zoom-normal-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0.5,
+  "t": 0.5,
+  "r": 0.5,
+  "b": 0.5
+ },
+ "menu-item-disabled-dark": {
+  "w": 240,
+  "h": 18,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "menu-item-disabled-light": {
+  "w": 240,
+  "h": 18,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "menu-item-highlighted-dark": {
+  "w": 240,
+  "h": 18,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "menu-item-highlighted-light": {
+  "w": 240,
+  "h": 18,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "menu-item-normal-dark": {
+  "w": 240,
+  "h": 18,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "menu-item-normal-light": {
+  "w": 240,
+  "h": 18,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "menu-panel-dark": {
+  "w": 240,
+  "h": 64,
+  "l": 14.5,
+  "t": 4.5,
+  "r": 14.5,
+  "b": 24.5
+ },
+ "menu-panel-light": {
+  "w": 240,
+  "h": 62,
+  "l": 14.5,
+  "t": 4.5,
+  "r": 14.5,
+  "b": 24.5
+ },
+ "menu-separator-dark": {
+  "w": 240,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "menu-separator-light": {
+  "w": 240,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "popup-disabled-dark": {
+  "w": 160,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "popup-disabled-light": {
+  "w": 160,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "popup-normal-dark": {
+  "w": 160,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "popup-normal-light": {
+  "w": 160,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "popup-pressed-dark": {
+  "w": 160,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "popup-pressed-light": {
+  "w": 160,
+  "h": 21,
+  "l": 0.5,
+  "t": 0,
+  "r": 0.5,
+  "b": 1.5
+ },
+ "progress-fill-dark": {
+  "w": 298,
+  "h": 16,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "progress-fill-light": {
+  "w": 298,
+  "h": 16,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "progress-indeterminate-dark": {
+  "w": 300,
+  "h": 18,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "progress-indeterminate-light": {
+  "w": 300,
+  "h": 18,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "progress-track-dark": {
+  "w": 300,
+  "h": 18,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "progress-track-light": {
+  "w": 300,
+  "h": 18,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "scan-disabled-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "scan-disabled-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "scan-inactive-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "scan-inactive-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "scan-normal-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "scan-normal-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "scan-pressed-dark": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "scan-pressed-light": {
+  "w": 40,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "scope-normal-dark": {
+  "w": 74,
+  "h": 17,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "scope-normal-light": {
+  "w": 74,
+  "h": 17,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "scope-selected-dark": {
+  "w": 75,
+  "h": 17,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "scope-selected-light": {
+  "w": 75,
+  "h": 17,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "scroll-thumb-bottom-dark": {
+  "w": 8,
+  "h": 120,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0,
+  "crop": [
+   230,
+   10
+  ]
+ },
+ "scroll-thumb-bottom-light": {
+  "w": 8,
+  "h": 120,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0,
+  "crop": [
+   230,
+   10
+  ]
+ },
+ "scroll-thumb-mid-dark": {
+  "w": 8,
+  "h": 120,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0,
+  "crop": [
+   120,
+   2
+  ]
+ },
+ "scroll-thumb-mid-light": {
+  "w": 8,
+  "h": 120,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0,
+  "crop": [
+   120,
+   2
+  ]
+ },
+ "scroll-thumb-top-dark": {
+  "w": 8,
+  "h": 120,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0,
+  "crop": [
+   0,
+   10
+  ]
+ },
+ "scroll-thumb-top-light": {
+  "w": 8,
+  "h": 120,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0,
+  "crop": [
+   0,
+   10
+  ]
+ },
+ "scroll-track-dark": {
+  "w": 15,
+  "h": 200,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "scroll-track-light": {
+  "w": 15,
+  "h": 200,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "search-disabled-dark": {
+  "w": 160,
+  "h": 22,
+  "l": 0,
+  "t": 0.5,
+  "r": 0,
+  "b": 0
+ },
+ "search-disabled-light": {
+  "w": 160,
+  "h": 22,
+  "l": 0,
+  "t": 0.5,
+  "r": 0,
+  "b": 0
+ },
+ "search-focused-dark": {
+  "w": 160,
+  "h": 22,
+  "l": 7,
+  "t": 7,
+  "r": 7,
+  "b": 7
+ },
+ "search-focused-light": {
+  "w": 160,
+  "h": 22,
+  "l": 7,
+  "t": 7,
+  "r": 7,
+  "b": 7
+ },
+ "search-inactive-dark": {
+  "w": 160,
+  "h": 22,
+  "l": 0,
+  "t": 0.5,
+  "r": 0,
+  "b": 0
+ },
+ "search-inactive-light": {
+  "w": 160,
+  "h": 22,
+  "l": 0,
+  "t": 0.5,
+  "r": 0,
+  "b": 0
+ },
+ "search-normal-dark": {
+  "w": 160,
+  "h": 22,
+  "l": 0,
+  "t": 0.5,
+  "r": 0,
+  "b": 0
+ },
+ "search-normal-light": {
+  "w": 160,
+  "h": 22,
+  "l": 0,
+  "t": 0.5,
+  "r": 0,
+  "b": 0
+ },
+ "sheet-dark": {
+  "w": 420,
+  "h": 140,
+  "l": 12.5,
+  "t": 6.5,
+  "r": 12.5,
+  "b": 18
+ },
+ "sheet-light": {
+  "w": 420,
+  "h": 138,
+  "l": 12.5,
+  "t": 6.5,
+  "r": 12.5,
+  "b": 18
+ },
+ "spinner-dark": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "spinner-light": {
+  "w": 12,
+  "h": 12,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "statusbar-inactive-dark": {
+  "w": 300,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "statusbar-inactive-light": {
+  "w": 300,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "statusbar-normal-dark": {
+  "w": 300,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "statusbar-normal-light": {
+  "w": 300,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "strip-dark": {
+  "w": 300,
+  "h": 25,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "strip-light": {
+  "w": 300,
+  "h": 25,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "textbtn-disabled-dark": {
+  "w": 93,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "textbtn-disabled-light": {
+  "w": 93,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "textbtn-inactive-dark": {
+  "w": 93,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "textbtn-inactive-light": {
+  "w": 93,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "textbtn-normal-dark": {
+  "w": 93,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "textbtn-normal-light": {
+  "w": 93,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "textbtn-pressed-dark": {
+  "w": 93,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "textbtn-pressed-light": {
+  "w": 93,
+  "h": 23,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 0
+ },
+ "titlebar-inactive-dark": {
+  "w": 300,
+  "h": 21,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "titlebar-inactive-light": {
+  "w": 300,
+  "h": 21,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "titlebar-normal-dark": {
+  "w": 300,
+  "h": 21,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "titlebar-normal-light": {
+  "w": 300,
+  "h": 21,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "utility-inactive-dark": {
+  "w": 260,
+  "h": 15,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "utility-inactive-light": {
+  "w": 260,
+  "h": 15,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "utility-normal-dark": {
+  "w": 260,
+  "h": 15,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ },
+ "utility-normal-light": {
+  "w": 260,
+  "h": 15,
+  "l": 0,
+  "t": 0,
+  "r": 0,
+  "b": 1
+ }
+}

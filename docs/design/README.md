@@ -6,7 +6,25 @@ The app implements the [Figma mockup](figma-aqua-redesign.md) on the Music Title
 
 Every control state is exported from the Aqua Controls components at 2x PNG with its text hidden, in both themes, into `src/renderer/mavericks/art/`. `art.css` maps each image to a CSS variable under `:root` (Light) and `:root[data-theme='dark']`, so components never name a theme. `mavericks.css` paints controls with `border-image`: slice numbers are in 2x image pixels, widths in CSS pixels, and `border-image-outset` restores shadows that render outside a component's box (measured from Figma's render bounds). Text stays live HTML in Lucida Grande, resolved from the host.
 
+### Syncing with Figma
+
+`src/renderer/mavericks/aqua-art.json` lists how each image is exported: component set, variant properties, width, hidden layers, and the app frame instance it is cloned from when overrides matter. After a library change, open Aqua Controls in Figma with the Aqua runner plugin, start the bridge (`bridge.py serve` in the classic-aqua-ui skill), then run:
+
+```bash
+npm run aqua:check
+```
+
+```bash
+npm run aqua:sync
+```
+
+`aqua:check` writes nothing and lists new, changed and resized images. `aqua:sync` writes them, regenerates `art.css`, and records each image's size and render outsets in `aqua-art.meta.json`. A resized image or a changed outset means its slices, outsets or background size in `mavericks.css` need checking. The scripts live in the skill (`figma/tools/app-art/`); set `AQUA_SKILL` if it isn't at `~/.claude/skills/classic-aqua-ui`.
+
+The traffic lights are pinned. A fresh render samples them half a pixel differently (26 px instead of 25, same look), so sync reports them without overwriting them. The scroller thumb is cut into a 10 px top cap, a 2 px middle and a 10 px bottom cap, and the title bar keeps its left 200 px.
+
 Two library defects affect exports. The Toolbar menu button's Disabled and Inactive variants do not bind their Menu indicator to `Show indicator`, so the Scan button's artwork for those states was exported with the indicator layer hidden on the instance. Figma frames also draw a 1 px window border and inset their content by one pixel; the native window draws its own border, so app captures sit 1 px up and left of the frames.
+
+Checkbox artwork paints from `.checkbox-box::before`, positioned by the image's render outsets, because the checked Dark glyph's halo and tip extend 2 px above the box and a background would clip them.
 
 ## Windows and chrome
 

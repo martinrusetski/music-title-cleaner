@@ -15,7 +15,9 @@
     "test:watch": "vitest",
     "benchmark": "tsx scripts/benchmark-preview.ts",
     "benchmark:import": "tsx scripts/benchmark-music-import.ts",
-    "probe": "tsx scripts/probe-music.ts"
+    "probe": "tsx scripts/probe-music.ts",
+    "aqua:check": "python3 \"${AQUA_SKILL:-$HOME/.claude/skills/classic-aqua-ui}/figma/tools/app-art/sync_app_art.py\" src/renderer/mavericks/aqua-art.json --check",
+    "aqua:sync": "python3 \"${AQUA_SKILL:-$HOME/.claude/skills/classic-aqua-ui}/figma/tools/app-art/sync_app_art.py\" src/renderer/mavericks/aqua-art.json"
   },
   "dependencies": {
     "@tanstack/react-virtual": "latest",
