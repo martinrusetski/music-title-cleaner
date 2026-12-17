@@ -381,10 +381,10 @@ export function MainWindow() {
       onClick={() => {
         if (menu?.source === "action") { setMenu(null); return; }
         const bounds = actionRef.current!.getBoundingClientRect();
-        setMenu({ x: bounds.left, y: bounds.bottom - 1, source: "action", ids: new Set(highlighted) });
+        setMenu({ x: bounds.left + 1, y: bounds.bottom + 1, source: "action", ids: new Set(highlighted) });
       }}
       onKeyDown={(event) => {
-        if (event.key === "ArrowDown") { event.preventDefault(); const bounds = event.currentTarget.getBoundingClientRect(); setMenu({ x: bounds.left, y: bounds.bottom - 1, source: "action", ids: new Set(highlighted) }); }
+        if (event.key === "ArrowDown") { event.preventDefault(); const bounds = event.currentTarget.getBoundingClientRect(); setMenu({ x: bounds.left + 1, y: bounds.bottom + 1, source: "action", ids: new Set(highlighted) }); }
       }} />
     <button type="button" className="tb-icon" data-kind="info" aria-label="Song Info" title="Song Info" aria-pressed={infoOpen && ready} disabled={!ready} onClick={() => setInfoOpen(!infoOpen)} />
     <label className={`search-field${ready ? "" : " disabled"}`}>
