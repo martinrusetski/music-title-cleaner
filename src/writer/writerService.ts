@@ -413,7 +413,8 @@ export class WriterService {
       for (let index = 0; index < operations.length; index += 1) {
         const operation = operations[index];
         await this.sendOperation(batch, operation, expectedValue(operation), intendedValue(operation), restoring, itemIdByPersistentId.get(operation.persistentId));
-        this.onProgress?.({ phase: restoring ? "restoring" : "applying", completed: index + 1, total: operations.length });
+        const next = operations[index + 1];
+        this.onProgress?.({ phase: restoring ? "restoring" : "applying", completed: index + 1, total: operations.length, done: [operation.persistentId], active: next ? [next.persistentId] : [] });
         if ((restoring ? operation.restoreStatus === "unknown" : operation.status === "unknown") || this.stopRequested) {
           this.stopPending(batch, restoring, operation.status === "unknown" || operation.restoreStatus === "unknown" ? "Music did not confirm the previous write." : "Stopped after the current field.");
           break;
@@ -422,7 +423,8 @@ export class WriterService {
       return;
     }
 
-    this.onProgress?.({ phase: restoring ? "restoring" : "applying", completed: 0, total: operations.length });
+    const chunkIds = (start: number) => [...new Set(operations.slice(start, start + MUSIC_WRITE_BATCH_SIZE).map((operation) => operation.persistentId))];
+    this.onProgress?.({ phase: restoring ? "restoring" : "applying", completed: 0, total: operations.length, active: chunkIds(0) });
     for (let offset = 0; offset < operations.length; offset += MUSIC_WRITE_BATCH_SIZE) {
       if (this.stopRequested) {
         this.stopPending(batch, restoring, "Stopped before the next group of fields.");
@@ -464,8 +466,9 @@ export class WriterService {
         await this.reconcileBatchError(batch, chunk, intendedValue, restoring, error);
       }
 
+      const nextIds = offset + MUSIC_WRITE_BATCH_SIZE < operations.length ? chunkIds(offset + MUSIC_WRITE_BATCH_SIZE) : [];
       for (let index = 0; index < chunk.length; index += 1) {
-        this.onProgress?.({ phase: restoring ? "restoring" : "applying", completed: offset + index + 1, total: operations.length });
+        this.onProgress?.({ phase: restoring ? "restoring" : "applying", completed: offset + index + 1, total: operations.length, done: [chunk[index].persistentId], active: nextIds });
       }
       const uncertain = chunk.some((operation) => restoring
         ? operation.restoreStatus === "unknown"

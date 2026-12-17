@@ -302,6 +302,7 @@ export function buildProposalRows(
       albumGroupConfidence: track.albumGroup.confidence,
       discNumber: track.discNumber,
       trackNumber: track.trackNumber,
+      trackCount: track.trackCount,
       durationSeconds: track.durationSeconds,
       title,
       album,

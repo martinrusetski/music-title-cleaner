@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, Menu } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, Menu, systemPreferences } from "electron";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +19,7 @@ import type { ApplyRequest } from "../src/shared/history.js";
 import type { InterfaceCommand, InterfaceMenuState } from "../src/shared/api.js";
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
+const FILTERS = ["all", "ready", "review", "not-eligible", "ignored"];
 let historyWindow: BrowserWindow | null = null;
 let settingsWindow: BrowserWindow | null = null;
 let mainWindow: BrowserWindow | null = null;
@@ -71,28 +72,33 @@ function finishDeferredQuit(): void {
   app.quit();
 }
 
+/** System language with the macOS region (e.g. en-PL), which Intl uses for date and time order and the 24-hour clock. */
+function formatLocale(): string {
+  const language = app.getSystemLocale().split(/[-_]/)[0] || "en";
+  const country = app.getLocaleCountryCode();
+  return /^[A-Z]{2}$/.test(country) ? `${language}-${country}` : app.getSystemLocale();
+}
+
 function loadWindow(window: BrowserWindow, route?: "history" | "settings"): void {
   const developmentUrl = process.env.VITE_DEV_SERVER_URL;
   if (developmentUrl) {
     const url = new URL(developmentUrl);
     if (route) url.searchParams.set("window", route);
+    url.searchParams.set("locale", formatLocale());
     void window.loadURL(url.toString());
   } else {
-    void window.loadFile(path.join(moduleDirectory, "../../dist/index.html"), route ? { query: { window: route } } : undefined);
+    // The system locale carries the macOS region, so dates follow it rather than the app's language.
+    void window.loadFile(path.join(moduleDirectory, "../../dist/index.html"), { query: { ...(route ? { window: route } : {}), locale: formatLocale() } });
   }
 }
 
-function createWindow(): void {
+// The renderer draws Mavericks window chrome, including the traffic lights, so the native buttons stay hidden.
+function aquaWindow(options: Electron.BrowserWindowConstructorOptions): BrowserWindow {
   const window = new BrowserWindow({
-    width: 1360,
-    height: 790,
-    minWidth: 940,
-    minHeight: 560,
-    title: "Music Title Normalizer",
-    titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 10, y: 6 },
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#1c1c1e" : "#f5f5f7",
+    titleBarStyle: "hidden",
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#2b2c2e" : "#ffffff",
     show: false,
+    ...options,
     webPreferences: {
       preload: path.join(moduleDirectory, "preload.cjs"),
       contextIsolation: true,
@@ -100,6 +106,14 @@ function createWindow(): void {
       sandbox: true,
     },
   });
+  window.setWindowButtonVisibility(false);
+  const sendFocus = () => { if (!window.webContents.isDestroyed()) window.webContents.send("window:state-changed", { focused: window.isFocused(), maximized: window.isMaximized() }); };
+  for (const name of ["focus", "blur", "maximize", "unmaximize"] as const) window.on(name as "focus", sendFocus);
+  return window;
+}
+
+function createWindow(): void {
+  const window = aquaWindow({ width: 1120, height: 640, minWidth: 720, minHeight: 420, title: "Music Title Normalizer" });
 
   mainWindow = window;
   window.on("closed", () => { mainWindow = null; });
@@ -114,23 +128,7 @@ function openHistoryWindow(): void {
     historyWindow.focus();
     return;
   }
-  historyWindow = new BrowserWindow({
-    width: 1320,
-    height: 780,
-    minWidth: 940,
-    minHeight: 560,
-    title: "History",
-    titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 10, y: 6 },
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#1c1c1e" : "#f5f5f7",
-    show: false,
-    webPreferences: {
-      preload: path.join(moduleDirectory, "preload.cjs"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
-  });
+  historyWindow = aquaWindow({ width: 720, height: 440, minWidth: 520, minHeight: 300, title: "History" });
   historyWindow.once("ready-to-show", () => historyWindow?.show());
   historyWindow.on("closed", () => { historyWindow = null; });
   loadWindow(historyWindow, "history");
@@ -141,12 +139,7 @@ function openSettingsWindow(): void {
     if (settingsWindow.isMinimized()) settingsWindow.restore();
     settingsWindow.show(); settingsWindow.focus(); return;
   }
-  settingsWindow = new BrowserWindow({
-    width: 600, height: 580, minWidth: 600, minHeight: 580, title: "Settings",
-    titleBarStyle: "hiddenInset", trafficLightPosition: { x: 10, y: 6 },
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#29323b" : "#ececec", show: false,
-    webPreferences: { preload: path.join(moduleDirectory, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true },
-  });
+  settingsWindow = aquaWindow({ width: 460, height: 292, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, title: "Preferences" });
   settingsWindow.once("ready-to-show", () => settingsWindow?.show());
   settingsWindow.on("closed", () => { settingsWindow = null; });
   loadWindow(settingsWindow, "settings");
@@ -165,18 +158,20 @@ app.whenReady().then(() => {
     mainWindow.webContents.send("ui:command", value);
   };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: app.getName(), submenu: [{ role: "about" }, { type: "separator" }, { id: "settings", label: "Settings…", accelerator: "CmdOrCtrl+,", click: openSettingsWindow }, { type: "separator" }, { role: "services" }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }] },
+    { label: app.getName(), submenu: [{ role: "about" }, { type: "separator" }, { id: "settings", label: "Preferences…", accelerator: "CmdOrCtrl+,", click: openSettingsWindow }, { type: "separator" }, { role: "services" }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }] },
     { label: "File", submenu: [
-      { id: "scan", label: "Update Library", enabled: false, click: () => command("update-library") },
+      { id: "scan", label: "Scan Library", accelerator: "CmdOrCtrl+R", enabled: false, click: () => command("update-library") },
+      { id: "review", label: "Apply…", enabled: false, click: () => command("review-apply") },
+      { type: "separator" },
       { id: "export", label: "Export Preview…", enabled: false, click: () => command("export-preview") },
-      { id: "review", label: "Review & Apply…", enabled: false, click: () => command("review-apply") },
       { type: "separator" }, { role: "close" },
     ] },
-    { label: "Edit", submenu: [{ role: "undo" }, { role: "redo" }, { type: "separator" }, { role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "pasteAndMatchStyle" }, { role: "delete" }, { role: "selectAll" }, { type: "separator" }, { id: "find", label: "Find in Library", accelerator: "CmdOrCtrl+F", click: () => command("find") }] },
+    { label: "Edit", submenu: [{ role: "undo" }, { role: "redo" }, { type: "separator" }, { role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "delete" }, { role: "selectAll" }, { type: "separator" }, { id: "find", label: "Find", accelerator: "CmdOrCtrl+F", click: () => command("find") }] },
     { label: "View", submenu: [
+      { id: "song-info", label: "Song Info", accelerator: "CmdOrCtrl+I", enabled: false, click: () => command("song-info") },
       { id: "history", label: "History", accelerator: "CmdOrCtrl+Shift+H", click: openHistoryWindow },
       { type: "separator" },
-      ...([['all', 'All Changes'], ['ready', 'Ready'], ['review', 'Review Needed'], ['not-eligible', 'Not Eligible']] as const).map(([value, label]) => ({ id: `filter-${value}`, label, type: "radio" as const, checked: value === "all", click: () => command(value) })),
+      ...([["all", "All"], ["ready", "Ready"], ["review", "Needs Review"], ["not-eligible", "Not Eligible"], ["ignored", "Ignored"]] as const).map(([value, label], index) => ({ id: `filter-${value}`, label, accelerator: `CmdOrCtrl+${index + 1}`, type: "radio" as const, checked: value === "all", click: () => command(value) })),
       { type: "separator" }, { role: "togglefullscreen" },
     ] },
     { role: "windowMenu" },
@@ -185,25 +180,39 @@ app.whenReady().then(() => {
   ipcMain.handle("ui:menu-state", (event, value: unknown) => {
     if (event.sender !== mainWindow?.webContents || !value || typeof value !== "object") return;
     const state = value as InterfaceMenuState;
-    if (![state.canScan, state.canExport, state.canReview, state.hasPreview, state.modalOpen].every((flag) => typeof flag === "boolean") || !["all", "ready", "review", "not-eligible"].includes(state.filter)) throw new Error("Invalid interface menu state.");
+    if (![state.canScan, state.canExport, state.canReview, state.hasPreview, state.modalOpen, state.canShowInfo].every((flag) => typeof flag === "boolean") || !FILTERS.includes(state.filter)) throw new Error("Invalid interface menu state.");
     const menu = Menu.getApplicationMenu();
     const enable = (id: string, enabled: boolean) => { const item = menu?.getMenuItemById(id); if (item) item.enabled = enabled; };
     enable("scan", state.canScan && !state.modalOpen); enable("export", state.canExport && !state.modalOpen); enable("review", state.canReview && !state.modalOpen);
     for (const id of ["settings", "history"]) enable(id, !state.modalOpen);
     enable("find", state.hasPreview && !state.modalOpen);
-    for (const filter of ["all", "ready", "review", "not-eligible"]) {
+    enable("song-info", state.canShowInfo && !state.modalOpen);
+    for (const filter of FILTERS) {
       const item = menu?.getMenuItemById(`filter-${filter}`);
       if (item) { item.checked = state.filter === filter; item.enabled = state.hasPreview && !state.modalOpen; }
     }
   });
   ipcMain.handle("ui:appearance", (event, value: unknown) => {
-    if (!value || typeof value !== "object") throw new Error("Invalid interface appearance.");
-    const appearance = value as { style?: unknown; dark?: unknown };
-    if ((appearance.style !== "classic" && appearance.style !== "original") || typeof appearance.dark !== "boolean") throw new Error("Invalid interface appearance.");
+    if (!value || typeof value !== "object" || typeof (value as { dark?: unknown }).dark !== "boolean") throw new Error("Invalid interface appearance.");
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (window && !window.isDestroyed()) window.setBackgroundColor((value as { dark: boolean }).dark ? "#2b2c2e" : "#ffffff");
+  });
+  ipcMain.handle("window:control", (event, action: unknown) => {
     const window = BrowserWindow.fromWebContents(event.sender);
     if (!window || window.isDestroyed()) return;
-    window.setWindowButtonPosition(appearance.style === "classic" ? { x: 10, y: 6 } : { x: 18, y: 17 });
-    window.setBackgroundColor(appearance.style === "classic" ? appearance.dark ? "#29323b" : "#ececec" : nativeTheme.shouldUseDarkColors ? "#1c1c1e" : "#f5f5f7");
+    if (action === "close") window.close();
+    else if (action === "minimize" && window.isMinimizable()) window.minimize();
+    else if (action === "zoom" && window.isMaximizable()) {
+      if (window.isMaximized()) window.unmaximize(); else window.maximize();
+    } else if (action === "title-double-click") {
+      const preference = systemPreferences.getUserDefault("AppleActionOnDoubleClick", "string");
+      if (preference === "Minimize" && window.isMinimizable()) window.minimize();
+      else if (preference !== "None" && window.isMaximizable()) { if (window.isMaximized()) window.unmaximize(); else window.maximize(); }
+    }
+  });
+  ipcMain.handle("window:state", (event) => {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    return { focused: Boolean(window?.isFocused()), maximized: Boolean(window?.isMaximized()), minimizable: Boolean(window?.isMinimizable()), maximizable: Boolean(window?.isMaximizable()) };
   });
   historyStore = new HistoryStore(path.join(app.getPath("userData"), "History"));
   snapshotStore = new SnapshotStore(path.join(app.getPath("userData"), "Snapshots"));
@@ -290,6 +299,7 @@ app.whenReady().then(() => {
     finishDeferredQuit();
     return result;
   });
+  ipcMain.handle("writer:stop", () => { if (writerService.isBusy()) writerService.requestStopAfterCurrent(); });
   ipcMain.handle("history:open", () => openHistoryWindow());
   ipcMain.handle("history:list", () => historyStore.list());
   ipcMain.handle("history:preview-restore", async (_event, batchId: unknown, operationIds?: unknown) => {

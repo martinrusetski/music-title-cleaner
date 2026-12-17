@@ -1,21 +1,20 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App";
-import { SettingsWindow } from "./components/SettingsWindow";
-import { HistoryWindow } from "./components/HistoryWindow";
-import "./styles.css";
-import "./aqua/aqua.css";
-import { InterfaceProvider } from "./aqua/appearance";
+import "./mavericks/mavericks.css";
+import { HistoryWindow } from "./mavericks/HistoryWindow";
+import { MainWindow } from "./mavericks/MainWindow";
+import { PreferencesWindow } from "./mavericks/PreferencesWindow";
+import { ThemeProvider } from "./mavericks/theme";
 
 if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("preview") === "ui") {
-  window.musicNormalizer = (await import("./aqua/previewApi")).previewApi;
+  window.musicNormalizer = (await import("./previewApi")).previewApi;
 }
 
 const view = new URLSearchParams(window.location.search).get("window");
-const rootView = view === "settings" ? <SettingsWindow /> : view === "history" ? <HistoryWindow /> : <App />;
+const rootView = view === "settings" ? <PreferencesWindow /> : view === "history" ? <HistoryWindow /> : <MainWindow />;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <InterfaceProvider>{rootView}</InterfaceProvider>
+    <ThemeProvider>{rootView}</ThemeProvider>
   </StrictMode>,
 );

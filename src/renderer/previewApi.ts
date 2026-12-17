@@ -1,0 +1,113 @@
+// Development-only fixture for `?preview=ui`. It never invokes the Music bridge.
+// Songs are the fictional examples from the Figma mockup. Add `&empty` to start without a scan.
+import type { MusicNormalizerApi } from "../shared/api";
+import type { HistoryBatch, HistoryOperation, WriterProgress } from "../shared/history";
+import type { MusicScan, MusicTrackRecord, ScanProgress } from "../music/types";
+
+const albums: [string, string, string, string[]][] = [
+  ["June Meridian", "Paper Satellites (Deluxe Edition)", "subscription", ["Northern Lights (2016 Remaster)", "A Place to Begin (2016 Remaster)", "The Long Way Home (2016 Remaster)", "Low Tide (2016 Remaster)", "Summer Without End (2016 Remaster)", "Window Seat (2016 Remaster)"]],
+  ["Rowan & The Pines", "First Light", "subscription", ["East of the Morning (Deluxe / Studio Session)", "A Map of Nowhere (Deluxe / Studio Session)"]],
+  ["Rowan & The Pines", "First Light (Special Edition)", "subscription", ["June Again"]],
+  ["The North Line", "After the Rain (Expanded Edition)", "matched", ["A Quiet Kind of Blue", "Saltwater (Live)", "Small Hours (Acoustic)", "Tidal Memory"]],
+  ["Sea Glass", "Harbour Lights (25th Anniversary Edition)", "purchased", ["Lanterns", "Undertow (Remastered 2015)", "Coastline", "Night Ferry (Bonus Track)"]],
+  ["The Arcades", "Second Nature", "uploaded", ["Paper Planes (Mono / Deluxe)", "Another Season (Mono / Deluxe)"]],
+  ["Halden", "Night Signals (Deluxe Edition)", "no longer available", ["Blue Hour (2019 Remaster)", "Streetlight Hymn (2019 Remaster)"]],
+  ["Lena Vale", "Open Windows", "subscription", ["Sunroom (2021 Remaster)", "Something Like Spring (2021 Remaster)", "Slow Motion (Demo) [2021 Remaster]"]],
+];
+const extra = new URLSearchParams(window.location.search).has("many")
+  ? [["The Long Hall", "Archive Sessions (Deluxe Edition)", "subscription", Array.from({ length: 400 }, (_, index) => `Session ${index + 1} (Remastered)`)] as [string, string, string, string[]]]
+  : [];
+let counter = 0;
+const tracks: MusicTrackRecord[] = [...albums, ...extra].flatMap(([artist, album, cloudStatus, names]) => names.map((name, index) => ({
+  persistentId: `PREVIEW-${counter}`, databaseId: String(counter++), name, album, artist, albumArtist: artist,
+  cloudStatus, trackClass: "file", mediaKind: "song", releaseDate: null, sortName: null, sortAlbum: null,
+  trackNumber: index + 1, discNumber: 1, trackCount: names.length, discCount: 1, duration: 210, compilation: false, hasLocation: true,
+})));
+let scan: MusicScan = { libraryId: "UI-PREVIEW", scannedAt: "2026-11-15T10:00:00Z", tracks };
+
+const operation = (batch: string, index: number, track: MusicTrackRecord, intended: string, extraFields: Partial<HistoryOperation> = {}): HistoryOperation => ({
+  id: `${batch}-OP-${index}`, persistentId: track.persistentId!, artist: track.artist!, albumArtist: track.albumArtist!, albumGroupId: track.album!,
+  trackTitle: track.name!, trackAlbum: track.album!, field: "name", originalValue: track.name!, intendedValue: intended, status: "applied", ...extraFields,
+});
+const history: HistoryBatch[] = [
+  { version: 1, id: "PREVIEW-BATCH-1", libraryId: "UI-PREVIEW", createdAt: new Date(Date.now() - 3_600_000).toISOString(), updatedAt: new Date().toISOString(), status: "completed",
+    operations: tracks.slice(0, 6).map((track, index) => operation("B1", index, track, track.name!.replace(" (2016 Remaster)", ""))) },
+  { version: 1, id: "PREVIEW-BATCH-2", libraryId: "UI-PREVIEW", createdAt: "2026-11-12T21:14:00Z", updatedAt: "2026-11-12T21:14:00Z", status: "restored",
+    operations: tracks.slice(9, 13).map((track, index) => operation("B2", index, track, track.name!, { field: "album", originalValue: track.album!, intendedValue: "After the Rain", restoreStatus: "restored" })) },
+];
+
+type Listener<T> = (value: T) => void;
+const scanListeners = new Set<Listener<ScanProgress>>();
+const writerListeners = new Set<Listener<WriterProgress>>();
+const subscribe = <T,>(set: Set<Listener<T>>) => (listener: Listener<T>) => { set.add(listener); return () => { set.delete(listener); }; };
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const blocked = async (): Promise<never> => { throw new Error("Music operations are disabled in the UI preview."); };
+let stop = false;
+
+export const previewApi: MusicNormalizerApi = {
+  openSettings: async () => { window.open("/?preview=ui&window=settings", "settings", "width=460,height=292"); },
+  setInterfaceAppearance: async () => {},
+  windowControl: async (action) => { if (action === "close") window.close(); },
+  getWindowState: async () => ({ focused: document.hasFocus(), maximized: false, minimizable: true, maximizable: true }),
+  onWindowState: () => () => {},
+  setInterfaceMenuState: async () => {}, onInterfaceCommand: () => () => {},
+  isMusicRunning: async () => true, openMusic: blocked,
+  loadCachedScan: async () => ({ ok: true, scan: new URLSearchParams(window.location.search).has("empty") ? null : scan }),
+  scan: async () => {
+    const total = 8426;
+    for (const stage of ["connecting", "reading", "checking", "preparing"] as const) {
+      for (let step = 0; step <= 5; step += 1) {
+        scanListeners.forEach((listener) => listener({ stage, completed: stage === "connecting" ? 0 : Math.round(total * step / 5), total: stage === "connecting" ? 0 : total }));
+        await wait(stage === "reading" ? 600 : 200);
+      }
+    }
+    return { ok: true, scan };
+  },
+  refresh: async () => { await wait(800); return { ok: true, scan }; },
+  onScanProgress: subscribe(scanListeners),
+  onWriterProgress: subscribe(writerListeners),
+  onSnapshotUpdated: () => () => {},
+  exportPreview: async () => ({ ok: false, canceled: true }),
+  apply: async (request) => {
+    stop = false;
+    const operations: HistoryOperation[] = request.tracks.flatMap((track, index) => [
+      ...(track.title ? [{ field: "name" as const, change: track.title }] : []),
+      ...(track.album ? [{ field: "album" as const, change: track.album }] : []),
+    ].map(({ field, change }, fieldIndex) => ({
+      id: `APPLY-${index}-${fieldIndex}`, persistentId: track.persistentId, artist: track.artist, albumArtist: track.albumArtist, albumGroupId: track.albumGroupId,
+      trackTitle: track.currentTitle, trackAlbum: track.currentAlbum, field, originalValue: change.original, intendedValue: change.intended, status: "pending" as const,
+    })));
+    const size = 2;
+    const ids = (start: number) => [...new Set(operations.slice(start, start + size).map((item) => item.persistentId))];
+    writerListeners.forEach((listener) => listener({ phase: "applying", completed: 0, total: operations.length, active: ids(0) }));
+    for (let offset = 0; offset < operations.length; offset += size) {
+      if (stop) { operations.slice(offset).forEach((item) => { item.status = "skipped"; }); break; }
+      await wait(900);
+      const chunk = operations.slice(offset, offset + size);
+      chunk.forEach((item, index) => {
+        item.status = "applied";
+        writerListeners.forEach((listener) => listener({ phase: "applying", completed: offset + index + 1, total: operations.length, done: [item.persistentId], active: offset + size < operations.length ? ids(offset + size) : [] }));
+      });
+    }
+    const batch: HistoryBatch = { version: 1, id: `PREVIEW-${Date.now()}`, libraryId: request.libraryId, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      status: operations.every((item) => item.status === "applied") ? "completed" : "partial", operations };
+    history.unshift(batch);
+    const applied = operations.filter((item) => item.status === "applied");
+    scan = { ...scan, tracks: scan.tracks.map((track) => {
+      const changes = applied.filter((item) => item.persistentId === track.persistentId);
+      return changes.reduce((next, item) => item.field === "name" ? { ...next, name: item.intendedValue } : { ...next, album: item.intendedValue }, track);
+    }) };
+    return { ok: true, batch, snapshotUpdate: { libraryId: request.libraryId, operations: applied } };
+  },
+  stopApply: async () => { stop = true; },
+  previewRestore: async (batchId) => {
+    await wait(600);
+    const batch = history.find((item) => item.id === batchId);
+    if (!batch) return { ok: false, message: "This batch no longer exists." };
+    return { ok: true, batchId, items: batch.operations.map((item, index) => ({ operationId: item.id, eligibility: item.restoreStatus === "restored" ? "already-restored" as const : index === 3 ? "changed-since-cleanup" as const : "ready" as const, message: "" })) };
+  },
+  restore: blocked,
+  forgetHistory: async (batchId) => { const index = history.findIndex((item) => item.id === batchId); if (index >= 0) history.splice(index, 1); return { ok: true }; },
+  listHistory: async () => history,
+  openHistory: async () => { window.open("/?preview=ui&window=history", "history", "width=720,height=440"); },
+};

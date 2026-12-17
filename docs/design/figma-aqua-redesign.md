@@ -1,10 +1,11 @@
 # Figma Aqua mockup - 15 November 2026
 
-This is the editable design for the next UI iteration, on the [Music Title Normalizer page in Aqua Controls](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=3-2). Martin's earlier screen stays as [00](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-50279) for reference. The running Electron app has not been changed. Music examples are fictional.
+This is the editable design for the next UI iteration, on the [Music Title Normalizer page in Aqua Controls](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=3-2). Martin's earlier screen stays as [00](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-50279) for reference. Music examples are fictional. The app implements these frames as of 17 December 2026; the [design guide](README.md) records the implementation and its verification.
 
 ## Frames
 
 - [01 · Ready to Apply](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-98701)
+- [01a · All](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=328-3567) (17 December 2026: adds the Status column)
 - [02 · Needs Review with Song Info](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-100169)
 - [03 · Action menu](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-101424)
 - [04 · Apply sheet](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-103050)
@@ -16,7 +17,9 @@ This is the editable design for the next UI iteration, on the [Music Title Norma
 
 ## Structure and behavior
 
-The main window has a toolbar, a filter bar, the song list and a status bar. The toolbar holds Scan, Apply, the Action menu, the Song Info toggle and search. The filter bar holds Ready, Needs Review, Not Eligible and Ignored, each with a count. The status bar shows song and checked counts.
+The main window has a toolbar, a filter bar, the song list and a status bar. The toolbar holds Scan, Apply, the Action menu, the Song Info toggle and search. The filter bar holds All, Ready, Needs Review, Not Eligible and Ignored, each with a count; All covers the first three and excludes Ignored. The status bar shows song and checked counts.
+
+In All, a 110 px Status column (Ready, Needs Review, Not Eligible) sits after Artist, and Artist narrows from 295 to 185 px so Song and Album keep their positions. Ready, Needs Review and Not Eligible omit it, because every row in them has the same status; Ignored shows it, because its statuses are mixed. Not Eligible and ignored rows keep their text and show a disabled checkbox.
 
 Rows are 20 px with alternating stripes, a checkbox column, and Song, Album and Artist columns. Removed fragments are struck through in secondary text. There is no inline detail pane or disclosure column. Song Info (Command-I, the ⓘ toggle or the Action menu) is a utility panel for the highlighted song: the change, a one-line review reason, track details, an Apply this change checkbox and Ignore Song.
 
@@ -28,4 +31,4 @@ History is a separate window opened from the Action menu or Command-Shift-H. It 
 
 The frames use linked Aqua Controls instances: Window chrome, Toolbar text, menu and toggle buttons, Toolbar search, Search scope strip and button, Column header, Content row, Disclosure triangle, Scrollbar, Checkbox, Asynchronous progress indicator, Progress, Window status bar, Button, Dialog (Sheet) with Alert content, Menu panel, item and separator, Title bar (Standard and Utility), Info section, Inspector metadata row, Preferences checkbox and Selection popup. Each table cell is an auto-layout frame inside the Content row's Cells slot, stretched to the row height and vertically centered. Row checkboxes are clones of an 18 px checkbox instance, because a fresh Checkbox instance with an empty label keeps its 57 px width in the native plugin runtime.
 
-Implementation stays in Electron/React. Replacing inline reasons with Song Info, moving apply progress to the status bar, grouping History by batch and making Preferences one pane are product changes to confirm before implementation.
+Implementation stays in Electron/React. The product changes these frames introduce (Song Info instead of inline reasons, apply progress in the status bar, History grouped by batch, a single Preferences pane) were approved and implemented on 17 December 2026. Two frame elements are not implemented: Stop while scanning, because the Music reader cannot be cancelled, and Show in Music in the Action menu. Super Deluxe is an extra Preferences checkbox, and Forget Batch… is in History's batch context menu.

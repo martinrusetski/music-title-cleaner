@@ -207,6 +207,10 @@ export interface WriterProgress {
   phase: "applying" | "restoring";
   completed: number;
   total: number;
+  /** Persistent IDs whose field write finished with this update, one entry per field. */
+  done?: string[];
+  /** Persistent IDs being written next, so the interface can mark the current songs. */
+  active?: string[];
 }
 
 export type ForgetHistoryResult =

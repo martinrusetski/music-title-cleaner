@@ -5,6 +5,7 @@ export interface ReviewRow {
   persistentId: string;
   discNumber: number;
   trackNumber: number;
+  trackCount: number;
   originalSong: string;
   proposedSong?: string;
   originalAlbum: string;

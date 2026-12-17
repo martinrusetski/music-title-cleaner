@@ -1,50 +1,48 @@
-# Classic Aqua interface
+# Mavericks Aqua interface
 
-The [15 November 2026 Figma mockup](figma-aqua-redesign.md) is the editable next-iteration design on the app’s page in Aqua Controls. The implementation and validation record below describe the currently installed interface.
+The app implements the [Figma mockup](figma-aqua-redesign.md) on the Music Title Normalizer page in Aqua Controls: frames 01–09 and 01a, in Light and Dark. Figma is the source of truth for layout and artwork. The previous Lion-era interface and its Original UI fallback were removed on 17 December 2026; they remain in Git history before that change.
 
-Music Title Normalizer uses the Lion-era Classic Aqua direction from the portable [Classic Aqua UI kit](../design-kits/README.md), version 1.13. Light Aqua uses silver Finder chrome, compact source-backed controls and local Lucida Grande. Dark Aqua is the approved custom Midnight Glass palette applied to the same control geometry; it is not a historical Apple dark theme. The kit contains the reusable research, references, galleries and conversion recipes for other apps.
+## Artwork
 
-## Appearance and rollback
+Every control state is exported from the Aqua Controls components at 2x PNG with its text hidden, in both themes, into `src/renderer/mavericks/art/`. `art.css` maps each image to a CSS variable under `:root` (Light) and `:root[data-theme='dark']`, so components never name a theme. `mavericks.css` paints controls with `border-image`: slice numbers are in 2x image pixels, widths in CSS pixels, and `border-image-outset` restores shadows that render outside a component's box (measured from Figma's render bounds). Text stays live HTML in Lucida Grande, resolved from the host.
 
-Settings > General > Style > Original UI restores the previous appearance. Classic Aqua also offers Light Aqua, Dark Aqua and Follow System. Interface preferences use a separate storage key from cleanup rules and synchronize between windows. Appearance changes retain checked rows; cleanup-rule changes rebuild the preview and clear the pending selection.
+Two library defects affect exports. The Toolbar menu button's Disabled and Inactive variants do not bind their Menu indicator to `Show indicator`, so the Scan button's artwork for those states was exported with the indicator layer hidden on the instance. Figma frames also draw a 1 px window border and inset their content by one pixel; the native window draws its own border, so app captures sit 1 px up and left of the frames.
 
-The original `src/renderer/styles.css` remains unchanged, with SHA-256 `53b110bee545795fcf584839c244d6dd54be11c29dcf47590064668c05ae95ee`. The original installed app is retained locally under `.local-app-backups/2026-10-01-pre-aqua/`. Saved scans and private restore history remain in Application Support.
+## Windows and chrome
 
-## Application conventions
+All windows use `titleBarStyle: "hidden"` with the native traffic lights hidden. The renderer draws the Mavericks title bar and traffic lights, which call `window:control` (close, minimize, zoom, and title double-click following the system's AppleActionOnDoubleClick setting). Focus and blur set `data-active` on the root, switching chrome, selection and utility panel materials to their Inactive states. The title bar and empty toolbar space are drag regions; controls opt out.
 
-- The 24 px title row contains the centered title and native window controls. A separate 40 px toolbar holds filters on the left and Update Library, History and Settings immediately before search on the right.
-- Settings is a normal modeless window with General, Editions, Versions and Library tabs. All panes fit at its 600 by 580 px minimum size without a scrolling form. Preferences save immediately.
-- Review & Apply uses a modal HTML dialog attached below the toolbar. It clips its opening and closing animation behind that edge, contains keyboard focus, supports Cancel/Escape, and returns focus to the opener. The existing explicit approval and guarded writer remain in place.
-- History uses a sidebar with icons and status counts while retaining batch timestamps and result information. Library and History share sortable, resizable headers; a horizontal rail appears only when the columns overflow.
-- Native application menus mirror the UI's enabled state. Command-F focuses library search; Command-comma opens Settings. Panel tabs and column resize handles support keyboard navigation.
+- Main window: 1120 × 640 (minimum 720 × 420). Toolbar with Scan, Apply…, flexible space, Action menu, Song Info toggle and search; scope bar; song table; status bar.
+- History: 720 × 440 (minimum 520 × 300), title bar only, outline table and a footer with Restore….
+- Preferences: 460 × 292, not resizable, minimize and zoom disabled.
 
-Toolbar segments and command buttons share the Lion source material and 23 px control boxes around 22 px faces. The segment group has one outer bezel with straight interior joins. Decorative artwork stays at full opacity; only count labels retain reduced opacity. SVG dialog controls, fields, tabs and checks preserve their source proportions. Native scroll rails use the neutral Lion treatment: 15 px rails and 9 px thumbs. Cropped centers overlap their end caps to avoid fractional-width seams.
+## Behavior
+
+- Scopes: All (Ready, Needs Review and Not Eligible), Ready, Needs Review, Not Eligible and Ignored, on Command-1 to Command-5 in the View menu. The Status column shows in All and Ignored, where statuses are mixed; Artist narrows by its width so Song and Album keep their positions.
+- The table is virtualized, sortable and resizable, with click, Shift and Command selection, drag selection, arrow keys, Command-A, Space to check, Escape to deselect and a context menu. Toolbar buttons never take focus from the list, and the list keeps its key selection colour while a menu is open.
+- The Action menu and row context menu offer Check, Uncheck, Song Info, Ignore Song (Stop Ignoring in Ignored); the Action menu adds Export Preview… and History.
+- Song Info is a draggable utility panel over the list. It follows the highlighted rows and offers Apply this change and Ignore Song.
+- Apply… opens a sheet below the toolbar with Cancel as default. While applying, the selection clears, checkboxes disable, written rows dim, the current row shows a spinner, and the status bar shows progress and Stop. The writer reports `done` and `active` persistent IDs with each progress event; Stop finishes the current group. Partial results and preflight failures appear as sheets.
+- History groups changes by batch. Restore… first checks the songs in Music, marks songs edited since the change, then asks for confirmation. Forget Batch… is in the batch row's context menu. Dates use the system language with the macOS region (for example `en-PL`), passed to the renderer as the `locale` query parameter.
+- Preferences apply immediately and include Super Deluxe. Appearance (Follow System, Light, Dark) is stored under `music-normalizer.interface.v1`; older saves with a `style` field keep their appearance.
+
+Not implemented: scan cancellation (frame 08's Stop button is hidden because the reader cannot be interrupted) and Show in Music.
 
 ## Source map
 
 | Responsibility | Files |
 | --- | --- |
-| Scoped appearance, palette and materials | `src/renderer/aqua/aqua.css`, `appearance.tsx`, `filters.tsx` |
-| Source-backed control painting | `src/renderer/aqua/controls.tsx`, `PanelTabs.tsx`, `Progress.tsx` |
-| Sheet and menu interaction | `src/renderer/aqua/useAttachedSheet.ts`, `useDialog.ts`, `useCommandMenu.ts` |
-| Settings and shared table headers | `src/renderer/components/SettingsWindow.tsx`, `ColumnHeader.tsx` |
-| Native windows, menu commands and IPC | `electron/main.ts`, `electron/preload.cts`, `src/shared/api.ts` |
-| Artwork and conversion evidence | `src/renderer/aqua/artwork/lion/`, `artwork/reference/finder-lion.webp` |
+| Theme, focus state and appearance preference | `src/renderer/mavericks/theme.tsx` |
+| Control styles and generated artwork variables | `src/renderer/mavericks/mavericks.css`, `art.css`, `art/` |
+| Shared controls (chrome, checkbox, buttons, menu, progress) | `src/renderer/mavericks/controls.tsx`, `AlertSheet.tsx` |
+| Main window, table and Song Info | `src/renderer/mavericks/MainWindow.tsx`, `SongTable.tsx`, `SongInfoPanel.tsx` |
+| History and Preferences | `src/renderer/mavericks/HistoryWindow.tsx`, `PreferencesWindow.tsx` |
+| Native windows, menus and IPC | `electron/main.ts`, `electron/preload.cts`, `src/shared/api.ts` |
 
-The app keeps only the artwork it consumes and the matching Lion provenance records. The portable kit retains the broader catalog, original supplied references and preserved Sketch source. Lucida Grande is resolved from the host; Apple font binaries are not bundled.
+For a browser fixture with synthetic data, run Vite and open `/?preview=ui`. Append `&window=settings` or `&window=history` for the other windows, `&empty` to start unscanned, or `&many` for 400 extra rows. `previewApi.ts` loads only in development and never touches Music.
 
-For a browser fixture with synthetic data, run Vite and open `/?preview=ui`. Append `&window=settings` or `&window=history` for the other windows. `previewApi.ts` is loaded only in development and does not expose a production writer. Browser previews do not prove native window behavior. Use a fresh origin when a browser retains stale modules after reload.
+## Validation, 17 December 2026
 
-## Validation and remaining work
+Type-check and all 206 tests passed. In the browser fixture, the main window, Song Info, Action and context menus, Apply sheet, applying progress with Stop, first launch, scanning, History with Restore… and Preferences were compared with frames 01a and 03–09 in Light, and the main window, menus and Song Info in Dark. The native app was checked with the real library for the main window (inactive), Preferences and History. Positions matched the frames to the pixel apart from the frame border offset above.
 
-Checkpoint validation on 2026-10-02: all 178 tests in 18 files passed, the forced TypeScript rebuild and production package build passed, and the built and installed bundles passed strict signature verification. Current documentation links, portable ZIP integrity, absence of bundled font binaries and all 14 Lion artwork source hashes were checked. Temporary drag diagnostics are absent from the packaged main process.
-
-The redesign's recorded browser checks covered both appearances, all Settings panes at their minimum size, panel keyboard navigation, menu focus/dismissal, review-sheet focus containment and return, search, sorting, resizing, matching column boundaries and real horizontal overflow. Native checks covered the separate Settings/History windows, Original UI restoration and opening/cancelling Review & Apply. The latest native sheet check started on Cancel, cycled Tab back to Cancel and restored Review & Apply focus after Escape. No live Music Apply, Restore or Forget was performed for styling QA.
-
-Window dragging remains open after the user's latest report. CSS drag declarations and window-cropped screenshots are not proof of movement. The latest diagnostic attempt did not establish a reliable fix; its experimental CSS reset and temporary compiled-code instrumentation are excluded from this checkpoint. Verify actual native bounds changing when dragging the title and empty toolbar, including Settings/History and after opening/closing Review, before closing this issue. Electron's [custom window interaction documentation](https://www.electronjs.org/docs/latest/tutorial/custom-window-interactions) describes the region contract.
-
-Standalone Safari, VoiceOver, physical display-density checks and live reduced-motion preference testing remain separate. Progress uses real values, but an active live writer was not exercised during the redesign checks.
-
-## Archived iterations
-
-Superseded mockups, prompts, screenshots, eight old skill exports and obsolete app artwork were moved to `.local-app-backups/2026-10-02-redesign-cleanup/`, retaining their original relative paths and bytes. Its manifest verifies 174 files by SHA-256. The archive is ignored by Git and includes private Music screenshots; those are not part of the portable kit or this commit. The historical layout mockups also remain recoverable from earlier Git commits.
+Not checked natively: the key-window (active) state, Dark, window dragging and resizing, and a live Apply or Restore. Background capture tools could not focus the window or open the Appearance pop-up without taking over the screen.

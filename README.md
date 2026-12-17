@@ -8,11 +8,11 @@ A local macOS utility that scans Apple Music metadata, previews removable editio
 - Automatic preview rules for exact terminal edition, mastering, anniversary, reissue, collector, bonus-track, and Extended Version labels, including tested compound forms
 - Partial mastering cleanup that preserves meaningful mix, edit, demo, live, attribution, and other version text in the same qualifier
 - Actionable review proposals for unrecognized mixed labels, while rows without any proposed change stay out of the table
-- Checked Review needed proposals can be explicitly approved in the final Review & Apply confirmation; collision and album-safety blockers cannot be overridden
+- Checked Needs Review proposals can be explicitly approved in the Apply confirmation; collision and album-safety blockers cannot be overridden
 - Album and title collision checks plus incomplete-album safeguards
-- Dense virtualized review table with sortable and resizable columns, filtering, search, mouse and keyboard range selection, right-click batch checking, and inline explanations
+- Dense virtualized review table with sortable and resizable columns, filtering, search, mouse and keyboard range selection, right-click batch checking, and per-song explanations in Song Info
 - Cleanup settings persist across app restarts; malformed or older saved settings safely merge with current defaults
-- Ignore one song or a highlighted range from the row context menu; ignored songs stay hidden per Music library until reset in Settings
+- Ignore one song or a highlighted range from the row context menu or Song Info; ignored songs move to the Ignored scope per Music library, where Stop Ignoring returns them
 - Private local snapshots in the app's Application Support directory with restrictive permissions
 - Confirmed Apply and Restore results update the saved and visible scan immediately, so fully resolved rows leave the change list while failed or partial changes remain
 - UTF-8 CSV preview export without media paths
@@ -24,7 +24,7 @@ A local macOS utility that scans Apple Music metadata, previews removable editio
 
 The product decisions and safety model are documented in [PLAN.md](PLAN.md). Apple integration evidence and its limits are in [docs/apple-music-research.md](docs/apple-music-research.md).
 
-The app includes Classic Aqua in light and custom dark appearances. Settings > General > Style > Original UI restores the previous interface. The [design guide](docs/design/README.md) records the current conventions and validation; the [portable style kit](docs/design-kits/README.md) preserves the research for reuse in other apps.
+The interface follows the Mavericks Aqua design in Figma, in Light and Dark (Preferences > Appearance). The [design guide](docs/design/README.md) records the implementation and validation; the [portable style kit](docs/design-kits/README.md) preserves the earlier Lion-era research for reuse in other apps.
 
 ## Develop
 

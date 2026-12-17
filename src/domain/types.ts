@@ -94,6 +94,7 @@ export interface TrackSnapshot extends EligibilityInput {
   albumGroup: AlbumGroupEvidence;
   discNumber?: number;
   trackNumber?: number;
+  trackCount?: number;
   durationSeconds?: number;
   releaseDate?: string;
   customSortTitle?: string;
@@ -144,6 +145,7 @@ export interface ProposalRow {
   albumGroupConfidence: AlbumGroupEvidence["confidence"];
   discNumber?: number;
   trackNumber?: number;
+  trackCount?: number;
   durationSeconds?: number;
   title: FieldProposal;
   album: FieldProposal;
