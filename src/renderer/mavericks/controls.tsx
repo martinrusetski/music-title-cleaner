@@ -105,6 +105,13 @@ export function Menu({ entries, x, y, label, onClose, returnFocus, initial = "no
     menu.focus();
   }, [x, y]);
 
+  // Drag regions swallow clicks before the page sees them, so they are switched off while a menu is open.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("menu-open");
+    return () => root.classList.remove("menu-open");
+  }, []);
+
   useEffect(() => {
     const close = () => { onClose(); returnFocus?.()?.focus(); };
     // The trigger button toggles the menu itself, so a press on it is not an outside click.

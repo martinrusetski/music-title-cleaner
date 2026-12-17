@@ -62,7 +62,7 @@ For a browser fixture with synthetic data, run Vite and open `/?preview=ui`. App
 
 ## Validation, 17 December 2026
 
-Type-check and all 206 tests passed. In the browser fixture, the main window, Song Info, Action and context menus, Apply sheet, applying progress with Stop, first launch, scanning, History with Restore… and Preferences were compared with frames 01a and 03–09 in Light, and the main window, menus and Song Info in Dark. The native app was checked with the real library for the main window (inactive), Preferences and History. Positions matched the frames to the pixel apart from the frame border offset above.
+Type-check and all 206 tests passed. In the browser fixture, the main window, Song Info, Action and context menus, Apply sheet, applying progress with Stop, first launch, scanning, History with Restore… and Preferences were compared with frames 01a and 03–09 in Light, and the main window, menus and Song Info in Dark. On 17 December 2026 every frame gained a Dark copy built from the app (see the [mockup note](figma-aqua-redesign.md)). The native app was checked with the real library for the main window (inactive), Preferences and History. Positions matched the frames to the pixel apart from the frame border offset above.
 
 Scan Stop (added the same day) matched frame 08 to the pixel in the browser fixture, where Stop and Command-period were also tested on Update Library. Against the real library, aborting a read-only scan during its four parallel column reads ended all `osascript` processes and rejected within about 40 ms. The Stop button was not clicked in the native app, because its library already has a saved scan and Update Library finishes too quickly to stop.
 

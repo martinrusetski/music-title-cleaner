@@ -41,10 +41,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark]);
 
-  useEffect(() => {
-    window.musicNormalizer.setInterfaceAppearance({ dark }).catch(() => undefined);
-  }, [dark]);
-
   // Key and non-key windows use different chrome and selection materials.
   useEffect(() => {
     const root = document.documentElement;

@@ -15,6 +15,14 @@ This is the editable design for the next UI iteration, on the [Music Title Norma
 - [08 · Scanning](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-107104)
 - [09 · Preferences](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=273-92684)
 
+### Dark
+
+Each frame has a Dark copy directly below the Light set (17 December 2026): [01](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=337-74098), [01a](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=337-74317), [02](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=337-74639), [03](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=337-74785), [04](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=337-75015), [05](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=337-75240), [06](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=337-75462), [07](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=337-75603), [08](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=337-75632), [09](https://www.figma.com/design/NpLbSJ8BO7o6LCNmMcqpKB/Aqua-Controls?node-id=337-75660). They use the same linked instances with `Theme: Dark`. Colours set on the frames themselves follow the app's Dark CSS: window `#2b2c2e`, panels and footers `#292929`, text `#b7b7b7`, secondary text `#8c8c8c`, status text `#a7a7a7`, struck text `#7d7d7d` (`#eee` in a selected row), rules `#1c1c1c`.
+
+### Parity with the app, 17 December 2026
+
+Both themes were compared with the browser fixture and the Light frames brought in line: Show in Music is hidden in the Action menu, with Check disabled and Uncheck highlighted for a checked row; the selected filter pill hugs its label (the library's Selected scope button has a 75 px minimum width); "no change" in Song Info is primary text; the Apply sheet leaves the highlighted row as an inactive selection; the first-launch spacing is 7, 8 and 22 px; Preferences has Super Deluxe, Bonus Track checked by default and is 292 px tall. The library's `Selected inactive` Content row dims its cells to 65 %, so frame 04 overrides that to 100 % as the app draws it. Figma renders Lucida Grande a little thinner than the app, which makes light-on-dark text look dimmer in exports at the same colour.
+
 ## Structure and behavior
 
 The main window has a toolbar, a filter bar, the song list and a status bar. The toolbar holds Scan, Apply, the Action menu, the Song Info toggle and search. The filter bar holds All, Ready, Needs Review, Not Eligible and Ignored, each with a count; All covers the first three and excludes Ignored. The status bar shows song and checked counts.

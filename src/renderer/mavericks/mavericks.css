@@ -12,6 +12,8 @@
   color-scheme: light;
   --font: "Aqua Lucida", "Lucida Grande", sans-serif;
   --window: #fff;
+  --window-radius: 6px;
+  --window-border: rgba(0, 0, 0, 0.32);
   --surface: #ececec;
   --text: #111;
   --text-2: #666;
@@ -50,6 +52,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --window: #2b2c2e;
+  --window-border: rgba(0, 0, 0, 0.75);
   --surface: #292929;
   --text: #b7b7b7;
   --text-2: #8c8c8c;
@@ -91,7 +94,6 @@ body {
   font: 13px/1.25 var(--font);
   font-synthesis: none;
   color: var(--text);
-  background: var(--window);
   -webkit-font-smoothing: subpixel-antialiased;
   user-select: none;
   cursor: default;
@@ -101,7 +103,9 @@ button { background: none; border: 0; padding: 0; }
 :focus { outline: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.window { position: relative; display: flex; flex-direction: column; height: 100vh; background: var(--window); overflow: hidden; }
+/* The native window is transparent and square; this is the Mavericks window shape and its 1 px grey border. */
+.window { position: relative; display: flex; flex-direction: column; height: 100vh; background: var(--window); overflow: hidden; border-radius: var(--window-radius); }
+.window::after { content: ""; position: absolute; inset: 0; z-index: 1000; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--window-border); pointer-events: none; }
 
 /* ---------- Window chrome ---------- */
 .chrome {
@@ -140,6 +144,7 @@ button { background: none; border: 0; padding: 0; }
 }
 .toolbar button, .toolbar label { -webkit-app-region: no-drag; }
 .toolbar .flexible-space { flex: 1; -webkit-app-region: drag; }
+:root.menu-open * { -webkit-app-region: no-drag !important; }
 
 /* Fixed-size toolbar icon buttons: artwork includes the glyph. */
 .tb-icon { width: 40px; height: 23px; flex: none; background: 0 0 / 40px 23px no-repeat; }

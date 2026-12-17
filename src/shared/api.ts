@@ -26,7 +26,6 @@ export interface WindowState { focused: boolean; maximized: boolean; minimizable
 
 export interface MusicNormalizerApi {
   openSettings(): Promise<void>;
-  setInterfaceAppearance(value: { dark: boolean }): Promise<void>;
   windowControl(action: WindowControl): Promise<void>;
   getWindowState(): Promise<Required<WindowState>>;
   onWindowState(listener: (state: WindowState) => void): () => void;

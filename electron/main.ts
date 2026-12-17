@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, Menu, systemPreferences } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, systemPreferences } from "electron";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -94,11 +94,15 @@ function loadWindow(window: BrowserWindow, route?: "history" | "settings"): void
   }
 }
 
-// The renderer draws Mavericks window chrome, including the traffic lights, so the native buttons stay hidden.
+// The renderer draws Mavericks window chrome, including the traffic lights and the window's corner shape.
+// The window is frameless and transparent with native rounding off, because modern macOS corners are far rounder than Mavericks'.
 function aquaWindow(options: Electron.BrowserWindowConstructorOptions): BrowserWindow {
   const window = new BrowserWindow({
-    titleBarStyle: "hidden",
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#2b2c2e" : "#ffffff",
+    frame: false,
+    roundedCorners: false,
+    transparent: true,
+    backgroundColor: "#00000000",
+    fullscreenable: false,
     show: false,
     ...options,
     webPreferences: {
@@ -108,7 +112,6 @@ function aquaWindow(options: Electron.BrowserWindowConstructorOptions): BrowserW
       sandbox: true,
     },
   });
-  window.setWindowButtonVisibility(false);
   const sendFocus = () => { if (!window.webContents.isDestroyed()) window.webContents.send("window:state-changed", { focused: window.isFocused(), maximized: window.isMaximized() }); };
   for (const name of ["focus", "blur", "maximize", "unmaximize"] as const) window.on(name as "focus", sendFocus);
   return window;
@@ -193,11 +196,6 @@ app.whenReady().then(() => {
       const item = menu?.getMenuItemById(`filter-${filter}`);
       if (item) { item.checked = state.filter === filter; item.enabled = state.hasPreview && !state.modalOpen; }
     }
-  });
-  ipcMain.handle("ui:appearance", (event, value: unknown) => {
-    if (!value || typeof value !== "object" || typeof (value as { dark?: unknown }).dark !== "boolean") throw new Error("Invalid interface appearance.");
-    const window = BrowserWindow.fromWebContents(event.sender);
-    if (window && !window.isDestroyed()) window.setBackgroundColor((value as { dark: boolean }).dark ? "#2b2c2e" : "#ffffff");
   });
   ipcMain.handle("window:control", (event, action: unknown) => {
     const window = BrowserWindow.fromWebContents(event.sender);

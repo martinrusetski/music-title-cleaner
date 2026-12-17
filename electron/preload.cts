@@ -4,7 +4,6 @@ import type { ScanProgress } from "../src/music/types.js";
 
 const api: MusicNormalizerApi = {
   openSettings: () => ipcRenderer.invoke("settings:open"),
-  setInterfaceAppearance: (value) => ipcRenderer.invoke("ui:appearance", value),
   windowControl: (action) => ipcRenderer.invoke("window:control", action),
   getWindowState: () => ipcRenderer.invoke("window:state"),
   onWindowState: (listener) => {

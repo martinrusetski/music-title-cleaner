@@ -47,7 +47,6 @@ let stopScan = false;
 
 export const previewApi: MusicNormalizerApi = {
   openSettings: async () => { window.open("/?preview=ui&window=settings", "settings", "width=460,height=292"); },
-  setInterfaceAppearance: async () => {},
   windowControl: async (action) => { if (action === "close") window.close(); },
   getWindowState: async () => ({ focused: document.hasFocus(), maximized: false, minimizable: true, maximizable: true }),
   onWindowState: () => () => {},
