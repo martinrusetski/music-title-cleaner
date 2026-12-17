@@ -9,7 +9,9 @@ import {
   scanMusicSafetyState,
   scanMusicLibrary,
   refreshMusicLibrary,
+  ScanCanceledError,
 } from "../src/music/appleMusicAdapter.js";
+import type { MusicScan, ScanProgress } from "../src/music/types.js";
 import { SnapshotStore } from "../src/music/snapshotStore.js";
 import { readMusicTrack, writeMusicBatchIfCurrent, writeMusicFieldIfCurrent } from "../src/music/appleMusicWriter.js";
 import { HistoryStore } from "../src/history/historyStore.js";
@@ -236,42 +238,40 @@ app.whenReady().then(() => {
       return { ok: false as const, message: error instanceof Error ? error.message : "The saved scan could not be opened." };
     }
   });
-  ipcMain.handle("music:scan", async (event) => {
+  // One library read runs at a time; Stop aborts it and kills its osascript processes.
+  let activeRead: AbortController | null = null;
+  const readLibrary = async (
+    event: Electron.IpcMainInvokeEvent,
+    read: (onProgress: (progress: ScanProgress) => void, signal: AbortSignal) => Promise<MusicScan>,
+    fallbackMessage: string,
+  ) => {
+    activeRead?.abort();
+    const controller = new AbortController();
+    activeRead = controller;
     try {
-      const scan = await scanMusicLibrary((progress) => {
-        if (!event.sender.isDestroyed()) event.sender.send("music:scan-progress", progress);
-      });
+      const scan = await read((progress) => {
+        if (!controller.signal.aborted && !event.sender.isDestroyed()) event.sender.send("music:scan-progress", progress);
+      }, controller.signal);
+      if (controller.signal.aborted) throw new ScanCanceledError();
       await snapshotStore.save(scan);
       return { ok: true as const, scan };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "The scan could not be completed.";
+      const canceled = error instanceof ScanCanceledError || controller.signal.aborted;
       return {
         ok: false as const,
-        code: error instanceof MusicNotRunningError ? "music-not-running" : "scan-failed",
-        message,
+        code: canceled ? "canceled" as const : error instanceof MusicNotRunningError ? "music-not-running" as const : "scan-failed" as const,
+        message: canceled ? "The scan was stopped." : error instanceof Error ? error.message : fallbackMessage,
       };
+    } finally {
+      if (activeRead === controller) activeRead = null;
     }
-  });
-  ipcMain.handle("music:refresh", async (event) => {
-    try {
-      const previous = await snapshotStore.loadLatest();
-      const scan = previous
-        ? await refreshMusicLibrary(previous, (progress) => {
-          if (!event.sender.isDestroyed()) event.sender.send("music:scan-progress", progress);
-        })
-        : await scanMusicLibrary((progress) => {
-          if (!event.sender.isDestroyed()) event.sender.send("music:scan-progress", progress);
-        });
-      await snapshotStore.save(scan);
-      return { ok: true as const, scan };
-    } catch (error) {
-      return {
-        ok: false as const,
-        code: error instanceof MusicNotRunningError ? "music-not-running" as const : "scan-failed" as const,
-        message: error instanceof Error ? error.message : "The library could not be updated.",
-      };
-    }
-  });
+  };
+  ipcMain.handle("music:scan", (event) => readLibrary(event, scanMusicLibrary, "The scan could not be completed."));
+  ipcMain.handle("music:refresh", (event) => readLibrary(event, async (onProgress, signal) => {
+    const previous = await snapshotStore.loadLatest();
+    return previous ? refreshMusicLibrary(previous, onProgress, signal) : scanMusicLibrary(onProgress, signal);
+  }, "The library could not be updated."));
+  ipcMain.handle("music:stop-scan", () => { activeRead?.abort(); });
   ipcMain.handle("preview:export", async (_event, csv: unknown) => {
     if (typeof csv !== "string" || csv.length > 100 * 1024 * 1024) {
       return { ok: false as const, message: "The preview data was invalid." };

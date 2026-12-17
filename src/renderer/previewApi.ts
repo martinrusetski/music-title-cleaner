@@ -1,5 +1,5 @@
 // Development-only fixture for `?preview=ui`. It never invokes the Music bridge.
-// Songs are the fictional examples from the Figma mockup. Add `&empty` to start without a scan.
+// Songs are the fictional examples from the Figma mockup. Add `&empty` to start without a scan, `&slow` for a long Update Library.
 import type { MusicNormalizerApi } from "../shared/api";
 import type { HistoryBatch, HistoryOperation, WriterProgress } from "../shared/history";
 import type { MusicScan, MusicTrackRecord, ScanProgress } from "../music/types";
@@ -43,6 +43,7 @@ const subscribe = <T,>(set: Set<Listener<T>>) => (listener: Listener<T>) => { se
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const blocked = async (): Promise<never> => { throw new Error("Music operations are disabled in the UI preview."); };
 let stop = false;
+let stopScan = false;
 
 export const previewApi: MusicNormalizerApi = {
   openSettings: async () => { window.open("/?preview=ui&window=settings", "settings", "width=460,height=292"); },
@@ -54,16 +55,26 @@ export const previewApi: MusicNormalizerApi = {
   isMusicRunning: async () => true, openMusic: blocked,
   loadCachedScan: async () => ({ ok: true, scan: new URLSearchParams(window.location.search).has("empty") ? null : scan }),
   scan: async () => {
+    stopScan = false;
     const total = 8426;
     for (const stage of ["connecting", "reading", "checking", "preparing"] as const) {
       for (let step = 0; step <= 5; step += 1) {
+        if (stopScan) return { ok: false, code: "canceled", message: "The scan was stopped." };
         scanListeners.forEach((listener) => listener({ stage, completed: stage === "connecting" ? 0 : Math.round(total * step / 5), total: stage === "connecting" ? 0 : total }));
         await wait(stage === "reading" ? 600 : 200);
       }
     }
     return { ok: true, scan };
   },
-  refresh: async () => { await wait(800); return { ok: true, scan }; },
+  refresh: async () => {
+    stopScan = false;
+    for (let step = 0; step < 8; step += 1) {
+      if (stopScan) return { ok: false, code: "canceled", message: "The scan was stopped." };
+      await wait(new URLSearchParams(window.location.search).has("slow") ? 1000 : 100);
+    }
+    return { ok: true, scan };
+  },
+  stopScan: async () => { stopScan = true; },
   onScanProgress: subscribe(scanListeners),
   onWriterProgress: subscribe(writerListeners),
   onSnapshotUpdated: () => () => {},

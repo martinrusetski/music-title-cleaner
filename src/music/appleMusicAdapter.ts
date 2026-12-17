@@ -18,12 +18,36 @@ export class MusicNotRunningError extends Error {
   }
 }
 
-async function runReadCommand<T>(args: readonly string[]): Promise<T> {
-  const { stdout } = await execFileAsync("/usr/bin/osascript", [SCRIPT_PATH, ...args], {
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-    timeout: 120_000,
-  });
+export class ScanCanceledError extends Error {
+  constructor() {
+    super("The scan was stopped.");
+    this.name = "ScanCanceledError";
+  }
+}
+
+function throwIfCanceled(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new ScanCanceledError();
+}
+
+/** Runs one read through osascript; aborting the signal kills the process and rejects with ScanCanceledError. */
+async function runOsascript(args: readonly string[], signal?: AbortSignal): Promise<string> {
+  throwIfCanceled(signal);
+  try {
+    const { stdout } = await execFileAsync("/usr/bin/osascript", [...args], {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 120_000,
+      signal,
+    });
+    return stdout;
+  } catch (error) {
+    throwIfCanceled(signal);
+    throw error;
+  }
+}
+
+async function runReadCommand<T>(args: readonly string[], signal?: AbortSignal): Promise<T> {
+  const stdout = await runOsascript([SCRIPT_PATH, ...args], signal);
   return JSON.parse(stdout.trim()) as T;
 }
 
@@ -118,19 +142,8 @@ export function parseOsaListOutput(output: string): OsaScalar[] {
   return values;
 }
 
-async function readColumn(fieldName: string): Promise<OsaScalar[]> {
-  const { stdout } = await execFileAsync("/usr/bin/osascript", [
-    "-s",
-    "s",
-    SCRIPT_PATH,
-    "column",
-    fieldName,
-  ], {
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-    timeout: 120_000,
-  });
-  return parseOsaListOutput(stdout);
+async function readColumn(fieldName: string, signal?: AbortSignal): Promise<OsaScalar[]> {
+  return parseOsaListOutput(await runOsascript(["-s", "s", SCRIPT_PATH, "column", fieldName], signal));
 }
 
 async function mapWithConcurrency<Input, Output>(
@@ -185,9 +198,9 @@ export async function openMusic(): Promise<void> {
   await execFileAsync("/usr/bin/open", ["-a", "Music"], { timeout: 10_000 });
 }
 
-export async function readCapability(): Promise<MusicCapability> {
+export async function readCapability(signal?: AbortSignal): Promise<MusicCapability> {
   if (!(await isMusicRunning())) throw new MusicNotRunningError();
-  return runReadCommand<MusicCapability>(["capability"]);
+  return runReadCommand<MusicCapability>(["capability"], signal);
 }
 
 interface MusicIdentity {
@@ -201,9 +214,10 @@ async function readMusicIdentity(): Promise<MusicIdentity> {
 
 export async function scanMusicLibrary(
   onProgress?: (progress: ScanProgress) => void,
+  signal?: AbortSignal,
 ): Promise<MusicScan> {
   onProgress?.({ stage: "connecting", completed: 0, total: 0 });
-  const before = await readCapability();
+  const before = await readCapability(signal);
   const enumeratedCount = before.collections.reduce((total, collection) => total + collection.count, 0);
   if (enumeratedCount !== before.count) {
     throw new Error(`Music reports ${before.count} tracks, but only ${enumeratedCount} belong to readable track classes.`);
@@ -242,7 +256,7 @@ export async function scanMusicLibrary(
     ] : []),
   ];
   const loadedColumns = await mapWithConcurrency(readJobs, 4, async (job) => {
-    const column = await readColumn(job.fieldName);
+    const column = await readColumn(job.fieldName, signal);
     const expected = job.kind === "track" ? before.count : fileCount;
     if (column.length !== expected) {
       throw new Error(`Music returned ${column.length} ${job.fieldName} values for the expected ${expected}.`);
@@ -300,8 +314,8 @@ export async function scanMusicLibrary(
 
   onProgress?.({ stage: "checking", completed: rows.length, total: before.count });
   const [after, afterPersistentIds] = await Promise.all([
-    readCapability(),
-    readColumn("persistentId"),
+    readCapability(signal),
+    readColumn("persistentId", signal),
   ]);
   if (
     before.libraryId !== after.libraryId ||
@@ -332,8 +346,8 @@ export async function scanMusicLibrary(
 
 type SelectedRow = Array<string | null>;
 
-async function readSelectedRows(indices: readonly number[]): Promise<SelectedRow[]> {
-  return runReadCommand<SelectedRow[]>(["rows", ...indices.map(String)]);
+async function readSelectedRows(indices: readonly number[], signal?: AbortSignal): Promise<SelectedRow[]> {
+  return runReadCommand<SelectedRow[]>(["rows", ...indices.map(String)], signal);
 }
 
 function selectedNumber(value: string | null | undefined, fieldName: string): number {
@@ -381,14 +395,15 @@ export function musicScanNeedsFullRefresh(previous: MusicScan): boolean {
 export async function refreshMusicLibrary(
   previous: MusicScan,
   onProgress?: (progress: ScanProgress) => void,
+  signal?: AbortSignal,
 ): Promise<MusicScan> {
   if (musicScanNeedsFullRefresh(previous)) {
-    return scanMusicLibrary(onProgress);
+    return scanMusicLibrary(onProgress, signal);
   }
 
   onProgress?.({ stage: "connecting", completed: 0, total: 0 });
-  const before = await readCapability();
-  if (before.libraryId !== previous.libraryId) return scanMusicLibrary(onProgress);
+  const before = await readCapability(signal);
+  if (before.libraryId !== previous.libraryId) return scanMusicLibrary(onProgress, signal);
   const enumeratedCount = before.collections.reduce((total, collection) => total + collection.count, 0);
   if (enumeratedCount !== before.count) {
     throw new Error(`Music reports ${before.count} tracks, but only ${enumeratedCount} belong to readable track classes.`);
@@ -396,7 +411,7 @@ export async function refreshMusicLibrary(
   const fileCount = before.collections.find((entry) => entry.kind === "file")?.count ?? 0;
   onProgress?.({ stage: "reading", completed: 0, total: before.count });
   const fingerprintFields = ["persistentId", "modificationDate", ...(fileCount > 0 ? ["filePersistentId", "fileLocation"] : [])];
-  const fingerprintEntries = await mapWithConcurrency(fingerprintFields, 4, async (fieldName) => [fieldName, await readColumn(fieldName)] as const);
+  const fingerprintEntries = await mapWithConcurrency(fingerprintFields, 4, async (fieldName) => [fieldName, await readColumn(fieldName, signal)] as const);
   const fingerprints = new Map(fingerprintEntries);
   const persistentIds = fingerprints.get("persistentId") ?? [];
   const modificationDates = fingerprints.get("modificationDate") ?? [];
@@ -415,11 +430,11 @@ export async function refreshMusicLibrary(
 
   const changedIndices = changedTrackIndices(previous, persistentIds, modificationDates, fileLocations);
   const fullScanThreshold = Math.min(50, Math.max(10, Math.floor(before.count * 0.001)));
-  if (changedIndices.length > fullScanThreshold) return scanMusicLibrary(onProgress);
+  if (changedIndices.length > fullScanThreshold) return scanMusicLibrary(onProgress, signal);
 
   let changedRows: SelectedRow[] = [];
   if (changedIndices.length > 0) {
-    changedRows = await readSelectedRows(changedIndices);
+    changedRows = await readSelectedRows(changedIndices, signal);
     if (changedRows.length !== changedIndices.length || changedRows.some((row) => !Array.isArray(row) || row.length !== 17)) {
       throw new Error("Music returned incomplete metadata for changed tracks.");
     }
@@ -470,7 +485,7 @@ export async function refreshMusicLibrary(
   });
 
   onProgress?.({ stage: "checking", completed: tracks.length, total: before.count });
-  const [after, afterPersistentIds] = await Promise.all([readCapability(), readColumn("persistentId")]);
+  const [after, afterPersistentIds] = await Promise.all([readCapability(signal), readColumn("persistentId", signal)]);
   if (
     before.libraryId !== after.libraryId ||
     before.count !== after.count ||

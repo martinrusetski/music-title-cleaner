@@ -22,11 +22,12 @@ All windows use `titleBarStyle: "hidden"` with the native traffic lights hidden.
 - The table is virtualized, sortable and resizable, with click, Shift and Command selection, drag selection, arrow keys, Command-A, Space to check, Escape to deselect and a context menu. Toolbar buttons never take focus from the list, and the list keeps its key selection colour while a menu is open.
 - The Action menu and row context menu offer Check, Uncheck, Song Info, Ignore Song (Stop Ignoring in Ignored); the Action menu adds Export Preview… and History.
 - Song Info is a draggable utility panel over the list. It follows the highlighted rows and offers Apply this change and Ignore Song.
+- The first scan shows progress and Stop in the list area (frame 08). Update Library shows a spinner and a mini Stop in the status bar, like Apply. Command-period stops either; Escape also stops the first scan. Stop aborts the library read in the main process, which kills its running `osascript` reads, saves nothing and returns `code: "canceled"`. A stopped first scan returns to Scan Your Library; a stopped update keeps the saved scan.
 - Apply… opens a sheet below the toolbar with Cancel as default. While applying, the selection clears, checkboxes disable, written rows dim, the current row shows a spinner, and the status bar shows progress and Stop. The writer reports `done` and `active` persistent IDs with each progress event; Stop finishes the current group. Partial results and preflight failures appear as sheets.
 - History groups changes by batch. Restore… first checks the songs in Music, marks songs edited since the change, then asks for confirmation. Forget Batch… is in the batch row's context menu. Dates use the system language with the macOS region (for example `en-PL`), passed to the renderer as the `locale` query parameter.
 - Preferences apply immediately and include Super Deluxe. Appearance (Follow System, Light, Dark) is stored under `music-normalizer.interface.v1`; older saves with a `style` field keep their appearance.
 
-Not implemented: scan cancellation (frame 08's Stop button is hidden because the reader cannot be interrupted) and Show in Music.
+Not implemented: Show in Music.
 
 ## Source map
 
@@ -39,10 +40,12 @@ Not implemented: scan cancellation (frame 08's Stop button is hidden because the
 | History and Preferences | `src/renderer/mavericks/HistoryWindow.tsx`, `PreferencesWindow.tsx` |
 | Native windows, menus and IPC | `electron/main.ts`, `electron/preload.cts`, `src/shared/api.ts` |
 
-For a browser fixture with synthetic data, run Vite and open `/?preview=ui`. Append `&window=settings` or `&window=history` for the other windows, `&empty` to start unscanned, or `&many` for 400 extra rows. `previewApi.ts` loads only in development and never touches Music.
+For a browser fixture with synthetic data, run Vite and open `/?preview=ui`. Append `&window=settings` or `&window=history` for the other windows, `&empty` to start unscanned, `&slow` for an eight-second Update Library to stop, or `&many` for 400 extra rows. `previewApi.ts` loads only in development and never touches Music.
 
 ## Validation, 17 December 2026
 
 Type-check and all 206 tests passed. In the browser fixture, the main window, Song Info, Action and context menus, Apply sheet, applying progress with Stop, first launch, scanning, History with Restore… and Preferences were compared with frames 01a and 03–09 in Light, and the main window, menus and Song Info in Dark. The native app was checked with the real library for the main window (inactive), Preferences and History. Positions matched the frames to the pixel apart from the frame border offset above.
+
+Scan Stop (added the same day) matched frame 08 to the pixel in the browser fixture, where Stop and Command-period were also tested on Update Library. Against the real library, aborting a read-only scan during its four parallel column reads ended all `osascript` processes and rejected within about 40 ms. The Stop button was not clicked in the native app, because its library already has a saved scan and Update Library finishes too quickly to stop.
 
 Not checked natively: the key-window (active) state, Dark, window dragging and resizing, and a live Apply or Restore. Background capture tools could not focus the window or open the Appearance pop-up without taking over the screen.

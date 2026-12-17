@@ -373,6 +373,7 @@ button { background: none; border: 0; padding: 0; }
 .scan-progress { width: 300px; text-align: left; }
 .scan-progress h1 { margin: 0 0 8px; font-size: 13px; line-height: 15px; font-weight: 700; color: var(--text); }
 .scan-progress p { margin: 8px 0 0; font-size: 11px; line-height: 13px; color: var(--text-2); }
+.scan-progress .scan-stop { display: flex; justify-content: flex-end; margin-top: 8px; }
 
 /* ---------- Song Info utility panel ---------- */
 .info-panel {

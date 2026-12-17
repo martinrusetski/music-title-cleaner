@@ -17,6 +17,7 @@ import { SongTable, statusLabel, type TableRow } from "./SongTable";
 type AppState = "loading-cache" | "idle" | "needs-music" | "scanning" | "ready" | "failed";
 type Alert = { title: string; message: string; issues?: PreflightIssue[]; buttons: SheetButton[] };
 
+const UPDATE_STOPPED = "Update stopped. The saved scan is unchanged.";
 const STAGE_LABELS: Record<ScanProgress["stage"], string> = {
   connecting: "Connecting to Music…",
   reading: "Reading songs…",
@@ -55,6 +56,7 @@ export function MainWindow() {
   const [alert, setAlert] = useState<Alert | null>(null);
   const [needsRescan, setNeedsRescan] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [stoppingScan, setStoppingScan] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; source: "action" | "context"; ids: Set<string> } | null>(null);
   const [ignoredState, setIgnoredState] = useState<{ libraryId: string; ids: Set<string> }>({ libraryId: "", ids: new Set() });
   const searchRef = useRef<HTMLInputElement>(null);
@@ -113,11 +115,12 @@ export function MainWindow() {
       if (!cached.scan) { setState("idle"); return; }
       setScan(cached.scan);
       if (!(await window.musicNormalizer.isMusicRunning()) || cancelled) return;
-      setRefreshing(true);
+      setRefreshing(true); setStoppingScan(false);
       const refreshed = await window.musicNormalizer.refresh();
       if (cancelled) return;
-      setRefreshing(false);
+      setRefreshing(false); setStoppingScan(false);
       if (refreshed.ok) { setScan(refreshed.scan); setChecked(new Set()); setHighlighted(new Set()); }
+      else if (refreshed.code === "canceled") setNotice(UPDATE_STOPPED);
       else setNotice(`Music could not update the saved scan: ${refreshed.message}`);
     })();
     return () => { cancelled = true; };
@@ -209,11 +212,12 @@ export function MainWindow() {
       else setState("needs-music");
       return;
     }
+    setStoppingScan(false);
     if (scan) {
       setRefreshing(true);
       const result = await window.musicNormalizer.refresh();
-      setRefreshing(false);
-      if (!result.ok) { setNotice(`The library could not be updated: ${result.message}`); return; }
+      setRefreshing(false); setStoppingScan(false);
+      if (!result.ok) { setNotice(result.code === "canceled" ? UPDATE_STOPPED : `The library could not be updated: ${result.message}`); return; }
       setScan(result.scan); setChecked(new Set()); setHighlighted(new Set()); setNeedsRescan(false);
       setNotice("Library updated.");
       return;
@@ -222,10 +226,29 @@ export function MainWindow() {
     setProposals([]); setChecked(new Set()); setHighlighted(new Set()); setNeedsRescan(false);
     setProgress({ stage: "connecting", completed: 0, total: 0 });
     const result = await window.musicNormalizer.scan();
+    setStoppingScan(false);
+    if (!result.ok && result.code === "canceled") { setState("idle"); setNotice("Scan stopped. Nothing in Music changed."); return; }
     if (!result.ok) { setError(result.message); setState(result.code === "music-not-running" ? "needs-music" : "failed"); return; }
     setProgress({ stage: "preparing", completed: result.scan.tracks.length, total: result.scan.tracks.length });
     setScan(result.scan);
   };
+
+  const stopScan = () => {
+    setStoppingScan(true);
+    void window.musicNormalizer.stopScan();
+  };
+
+  // Command-period stops a running scan or update; Escape also stops the first scan, which has nothing else to dismiss.
+  const firstScan = state === "scanning";
+  const scanRunning = firstScan || refreshing;
+  useEffect(() => {
+    if (!scanRunning || stoppingScan) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey && event.key === ".") || (firstScan && event.key === "Escape")) { event.preventDefault(); stopScan(); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [scanRunning, firstScan, stoppingScan]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openMusic = async () => {
     try { await window.musicNormalizer.openMusic(); setNotice("Music is opening. Scan when your library has loaded."); }
@@ -383,7 +406,8 @@ export function MainWindow() {
     const current = Math.min(total, writtenIds.size + (activeIds.size ? 1 : 0)) || 1;
     statusContent = <><Spinner /><span className="status-text">{applying.stopping ? "Stopping after the current group…" : writerProgress?.phase === "applying" || writerProgress ? `Applying changes… ${current.toLocaleString()} of ${total.toLocaleString()}` : "Checking songs in Music…"}</span>
       <span className="trailing"><PushButton size="mini" disabled={applying.stopping} onClick={stopApply}>Stop</PushButton></span></>;
-  } else if (refreshing) statusContent = <><Spinner /><span className="status-text">Updating library…</span></>;
+  } else if (refreshing) statusContent = <><Spinner /><span className="status-text">{stoppingScan ? "Stopping…" : "Updating library…"}</span>
+    <span className="trailing"><PushButton size="mini" disabled={stoppingScan} onClick={stopScan}>Stop</PushButton></span></>;
   else if (state === "loading-cache") statusContent = <><Spinner /><span className="status-text">Opening saved scan…</span></>;
   else if (notice) statusContent = <span className="status-text" role="status">{notice}</span>;
   else if (state === "scanning") statusContent = <span className="status-text">Scanning</span>;
@@ -428,6 +452,7 @@ export function MainWindow() {
             <h1>{STAGE_LABELS[progress.stage]}</h1>
             <ProgressBar label="Scan progress" max={progress.total} value={progress.total > 0 ? progress.completed : undefined} />
             <p>{progress.total ? `${progress.completed.toLocaleString()} of ${progress.total.toLocaleString()}` : "Reading only. Nothing in Music changes."}</p>
+            <div className="scan-stop"><PushButton disabled={stoppingScan} onClick={stopScan}>Stop</PushButton></div>
           </div>
         </main>
       ) : state === "loading-cache" ? (

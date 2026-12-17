@@ -12,7 +12,7 @@ import type {
 
 export type ScanResult =
   | { ok: true; scan: MusicScan }
-  | { ok: false; code: "music-not-running" | "scan-failed"; message: string };
+  | { ok: false; code: "music-not-running" | "scan-failed" | "canceled"; message: string };
 
 export type CachedScanResult =
   | { ok: true; scan: MusicScan | null }
@@ -38,6 +38,8 @@ export interface MusicNormalizerApi {
   loadCachedScan(): Promise<CachedScanResult>;
   scan(): Promise<ScanResult>;
   refresh(): Promise<ScanResult>;
+  /** Stops the running scan or refresh; it then resolves with code "canceled". */
+  stopScan(): Promise<void>;
   onScanProgress(listener: (progress: ScanProgress) => void): () => void;
   exportPreview(csv: string): Promise<
     | { ok: true; filePath: string }

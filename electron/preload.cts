@@ -24,6 +24,7 @@ const api: MusicNormalizerApi = {
   loadCachedScan: () => ipcRenderer.invoke("music:cached-scan"),
   scan: () => ipcRenderer.invoke("music:scan"),
   refresh: () => ipcRenderer.invoke("music:refresh"),
+  stopScan: () => ipcRenderer.invoke("music:stop-scan"),
   onScanProgress: (listener) => {
     const handler = (_event: Electron.IpcRendererEvent, progress: ScanProgress) => listener(progress);
     ipcRenderer.on("music:scan-progress", handler);
