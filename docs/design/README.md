@@ -8,7 +8,7 @@ Every control state is exported from the Aqua Controls components at 2x PNG with
 
 ### Syncing with Figma
 
-`src/renderer/mavericks/aqua-art.json` lists how each image is exported: component set, variant properties, width, hidden layers, and the app frame instance it is cloned from when overrides matter. After a library change, open Aqua Controls in Figma with the Aqua runner plugin, start the bridge (`bridge.py serve` in the classic-aqua-ui skill), then run:
+`src/renderer/mavericks/aqua-art.json` lists how each image is exported: component set, variant properties, width, hidden layers, and the app frame instance it is cloned from when overrides matter. After a library change, ask Claude to update this app's artwork: the classic-aqua-ui skill runs the sync, fixes slices and outsets for resized images and checks the result. To run it by hand, open Aqua Controls in Figma with the Aqua runner plugin (the scripts start the bridge themselves), then run:
 
 ```bash
 npm run aqua:check
