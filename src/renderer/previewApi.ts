@@ -1,10 +1,11 @@
 // Development-only fixture for `?preview=ui`. It never invokes the Music bridge.
-// Songs are the fictional examples from the Figma mockup. Add `&empty` to start without a scan, `&slow` for a long Update Library.
+// Songs are the fictional examples from the Figma mockup. Add `&empty` to start without a scan, `&slow` for a long Update Library,
+// and `&songs=infamous` for the README screenshot's real songs with made-up labels.
 import type { MusicNormalizerApi, SongInfoAction, SongInfoView } from "../shared/api";
 import type { HistoryBatch, HistoryOperation, WriterProgress } from "../shared/history";
 import type { MusicScan, MusicTrackRecord, ScanProgress } from "../music/types";
 
-const albums: [string, string, string, string[]][] = [
+const mockupAlbums: [string, string, string, string[]][] = [
   ["June Meridian", "Paper Satellites (Deluxe Edition)", "subscription", ["Northern Lights (2016 Remaster)", "A Place to Begin (2016 Remaster)", "The Long Way Home (2016 Remaster)", "Low Tide (2016 Remaster)", "Summer Without End (2016 Remaster)", "Window Seat (2016 Remaster)"]],
   ["Rowan & The Pines", "First Light", "subscription", ["East of the Morning (Deluxe / Studio Session)", "A Map of Nowhere (Deluxe / Studio Session)"]],
   ["Rowan & The Pines", "First Light (Special Edition)", "subscription", ["June Again"]],
@@ -14,6 +15,23 @@ const albums: [string, string, string, string[]][] = [
   ["Halden", "Night Signals (Deluxe Edition)", "no longer available", ["Blue Hour (2019 Remaster)", "Streetlight Hymn (2019 Remaster)"]],
   ["Lena Vale", "Open Windows", "subscription", ["Sunroom (2021 Remaster)", "Something Like Spring (2021 Remaster)", "Slow Motion (Demo) [2021 Remaster]"]],
 ];
+const infamousAlbums: [string, string, string, string[]][] = [
+  ["Nickelback", "All the Right Reasons (Deluxe Edition)", "subscription", ["Photograph (2015 Remaster)", "Rockstar (2015 Remaster)", "Far Away (2015 Remaster)"]],
+  ["Starship", "Knee Deep in the Hoopla (Expanded Edition)", "subscription", ["We Built This City (2011 Remaster)"]],
+  ["Limp Bizkit", "Chocolate Starfish and the Hot Dog Flavored Water (Expanded Edition)", "subscription", ["Rollin' (Air Raid Vehicle) (2016 Remaster)", "Nookie (2016 Remaster)"]],
+  ["Metallica", "St. Anger (Deluxe Edition)", "purchased", ["St. Anger (2024 Remaster)", "Frantic (2024 Remaster)"]],
+  ["Lou Reed & Metallica", "Lulu (Collector’s Edition)", "purchased", ["The View", "Pumping Blood"]],
+  ["Crazy Frog", "Crazy Hits (25th Anniversary Edition)", "subscription", ["Axel F (Remastered 2015)", "Popcorn (Bonus Track)"]],
+  ["William Shatner", "The Transformed Man (Expanded Edition)", "matched", ["Lucy in the Sky with Diamonds (2004 Remaster)", "Mr. Tambourine Man (2004 Remaster)"]],
+  ["Vanilla Ice", "To the Extreme (Expanded Edition)", "matched", ["Ice Ice Baby (Radio Edit) [2019 Remaster]"]],
+  ["Lou Bega", "A Little Bit of Mambo (Deluxe Edition)", "uploaded", ["Mambo No. 5 (A Little Bit of...) [2019 Remaster]"]],
+  ["Aqua", "Aquarium", "subscription", ["Barbie Girl (Deluxe / Club Mix)"]],
+  ["Baha Men", "Who Let the Dogs Out", "subscription", ["Who Let the Dogs Out (Deluxe / Radio Edit)"]],
+  ["Black Eyed Peas", "Monkey Business", "subscription", ["My Humps (Mono / Deluxe)"]],
+  ["Billy Ray Cyrus", "Some Gave All", "purchased", ["Achy Breaky Heart (Deluxe / Line Dance Mix)"]],
+  ["Kevin Federline", "Playing with Fire (Deluxe Edition)", "no longer available", ["Lose Control (2019 Remaster)", "Playing with Fire (2019 Remaster)"]],
+];
+const albums = new URLSearchParams(window.location.search).get("songs") === "infamous" ? infamousAlbums : mockupAlbums;
 const extra = new URLSearchParams(window.location.search).has("many")
   ? [["The Long Hall", "Archive Sessions (Deluxe Edition)", "subscription", Array.from({ length: 400 }, (_, index) => `Session ${index + 1} (Remastered)`)] as [string, string, string, string[]]]
   : [];
