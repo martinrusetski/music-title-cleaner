@@ -6,6 +6,15 @@
     <description>Updates for Music Title Cleaner</description>
     <language>en</language>
     <item>
+      <title>0.5.1</title>
+      <pubDate>Fri, 18 Dec 2026 22:44:58 GMT</pubDate>
+      <sparkle:version>42</sparkle:version>
+      <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/martinrusetski/music-title-cleaner/releases/download/v0.5.1/MusicTitleCleaner-v0.5.1.dmg" sparkle:edSignature="L/KiYCB/acQfWSmKJEjVyiQHidlJ5VMWO1uSrkKX923DHkKrJxEMprE8IkrNySfL9E0J12ZE42JfRynOHCVvBw==" length="118945006" type="application/octet-stream" />
+      <description sparkle:format="plain-text">Fixes the strike-through in the list when the kept text starts with the same letter as the removed label. "(Deluxe / Dance Mix)" now crosses out "Deluxe / " instead of "eluxe / D".</description>
+    </item>
+    <item>
       <title>0.5.0</title>
       <pubDate>Fri, 18 Dec 2026 21:57:32 GMT</pubDate>
       <sparkle:version>38</sparkle:version>
