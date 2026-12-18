@@ -2,7 +2,7 @@
 set -eu
 
 PROJECT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-APP_NAME='Music Title Normalizer.app'
+APP_NAME='Music Title Cleaner.app'
 DESTINATION="/Applications/$APP_NAME"
 
 fail() {
@@ -16,8 +16,8 @@ fail() {
 command -v npm >/dev/null 2>&1 || fail 'Install Node.js and npm before running this script.'
 
 check_closed() {
-    if pgrep -f '/Music Title Normalizer[.]app/Contents/MacOS/' >/dev/null; then
-        fail 'Quit Music Title Normalizer, then run this script again.'
+    if pgrep -f '/Music Title Cleaner[.]app/Contents/MacOS/' >/dev/null; then
+        fail 'Quit Music Title Cleaner, then run this script again.'
     fi
 }
 
@@ -28,7 +28,7 @@ printf '%s\n' 'Installing dependencies...'
 npm ci
 printf '%s\n' 'Installing the Electron runtime...'
 node node_modules/electron/install.js
-printf '%s\n' 'Building Music Title Normalizer...'
+printf '%s\n' 'Building Music Title Cleaner...'
 npm run build
 
 SOURCE="$PROJECT_DIR/dist/mac-arm64/$APP_NAME"
@@ -37,13 +37,13 @@ codesign --verify --deep --strict "$SOURCE"
 check_closed
 
 # Stage and verify the complete bundle before replacing an existing installation.
-INSTALL_STAGE=$(mktemp -d /Applications/.music-title-normalizer.XXXXXX 2>/dev/null) || INSTALL_STAGE=''
+INSTALL_STAGE=$(mktemp -d /Applications/.music-title-cleaner.XXXXXX 2>/dev/null) || INSTALL_STAGE=''
 if [ -n "$INSTALL_STAGE" ]; then
     elevated=false
 else
     printf '%s\n' 'Administrator access is required to install in /Applications.'
     sudo -v
-    INSTALL_STAGE=$(sudo mktemp -d /Applications/.music-title-normalizer.XXXXXX)
+    INSTALL_STAGE=$(sudo mktemp -d /Applications/.music-title-cleaner.XXXXXX)
     elevated=true
 fi
 

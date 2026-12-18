@@ -1,5 +1,5 @@
 #!/bin/bash
-# Releases a new version of Music Title Normalizer.
+# Releases a new version of Music Title Cleaner.
 #
 #   scripts/release.sh 1.2.0               a version number
 #   scripts/release.sh patch|minor|major   the next one after VERSION
@@ -14,16 +14,16 @@ set -euo pipefail
 
 # MARK: This app
 
-APP_NAME="Music Title Normalizer"
-REPO="martinrusetski/music-title-normalizer"
+APP_NAME="Music Title Cleaner"
+REPO="martinrusetski/music-title-cleaner"
 TAP="martinrusetski/homebrew-tap"
-CASK="music-title-normalizer"
+CASK="music-title-cleaner"
 # The file that holds the version, or empty when the tag alone sets it.
 VERSION_FILE="VERSION"
 # Whether the workflow reads the notes from the tag's body, under a "Release vX.Y.Z" subject line,
 # or takes the whole tag message as the notes.
 TAG_SUBJECT=true
-dmg_name() { echo "MusicTitleNormalizer-$1.dmg"; }
+dmg_name() { echo "MusicTitleCleaner-$1.dmg"; }
 run_tests() { npm test; }
 
 # The rest is the same in every app's copy of this script.

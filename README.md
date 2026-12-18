@@ -1,4 +1,4 @@
-# Music Title Normalizer
+# Music Title Cleaner
 
 A Mac app that cleans up song and album names in Apple Music. It finds the labels that reissues and streaming catalogs pile on, such as "2016 Remaster", "Deluxe Edition", "25th Anniversary Edition" and "Bonus Track", shows you every change before it makes it, and can undo any of them later.
 
@@ -11,29 +11,29 @@ The songs in the screenshot are made up.
 
 ## Install
 
-Music Title Normalizer runs on macOS 13 or later, on Macs with Apple silicon.
+Music Title Cleaner runs on macOS 13 or later, on Macs with Apple silicon.
 
 With Homebrew:
 
 ```bash
 brew tap martinrusetski/tap
 brew trust martinrusetski/tap
-brew install --cask martinrusetski/tap/music-title-normalizer
+brew install --cask martinrusetski/tap/music-title-cleaner
 ```
 
-Or download the DMG from the [latest release](https://github.com/martinrusetski/music-title-normalizer/releases/latest) and drag Music Title Normalizer to Applications.
+Or download the DMG from the [latest release](https://github.com/martinrusetski/music-title-cleaner/releases/latest) and drag Music Title Cleaner to Applications.
 
 The app is signed but not notarized by Apple, so macOS blocks the downloaded copy the first time you open it. Go to System Settings › Privacy & Security and click **Open Anyway**, or run this in Terminal. Homebrew does it for you.
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/Music Title Normalizer.app"
+xattr -dr com.apple.quarantine "/Applications/Music Title Cleaner.app"
 ```
 
-The second time you open the app, it asks whether to check for updates automatically. **Music Title Normalizer › Check for Updates** checks right away, and Preferences has the switch.
+The second time you open the app, it asks whether to check for updates automatically. **Music Title Cleaner › Check for Updates** checks right away, and Preferences has the switch.
 
 ## Using the app
 
-Open Music, then click the round arrow at the left of the toolbar, or choose **File › Scan Library** (Command-R). The first time, macOS asks whether Music Title Normalizer may control Music. It needs that to read your library and rename songs. Scanning only reads. Nothing in Music changes until you click **Apply…** and confirm.
+Open Music, then click the round arrow at the left of the toolbar, or choose **File › Scan Library** (Command-R). The first time, macOS asks whether Music Title Cleaner may control Music. It needs that to read your library and rename songs. Scanning only reads. Nothing in Music changes until you click **Apply…** and confirm.
 
 The list shows every song the app would rename. The part it would remove is struck through, so "Northern Lights ~~(2016 Remaster)~~" becomes "Northern Lights". Songs with nothing to remove don't appear. Each song gets one of these statuses:
 
@@ -58,7 +58,7 @@ Preferences chooses whether to clean up song names, album names or both, and whi
 
 ### Privacy
 
-The app keeps its saved scan, settings and history on your Mac, in `~/Library/Application Support/music-title-normalizer`. It connects to the internet only to check for updates on GitHub, and sends nothing about your library. **File › Export Preview…** saves the list as a CSV file, without file paths.
+The app keeps its saved scan, settings and history on your Mac, in `~/Library/Application Support/Music Title Cleaner`. It connects to the internet only to check for updates on GitHub, and sends nothing about your library. **File › Export Preview…** saves the list as a CSV file, without file paths.
 
 ## Build
 
@@ -77,7 +77,7 @@ npm run dev
 npm run build
 ```
 
-This builds `dist/mac-arm64/Music Title Normalizer.app` with Sparkle inside. It signs the app with your Apple Development certificate, or the identity in `SIGNING_IDENTITY`. macOS ties the permission to control Music to the signature, so without a certificate the build is signed ad hoc and macOS asks for that permission again after every build. `./install.sh` builds the app and puts it in Applications. `npm run dmg` packs it into `dist/MusicTitleNormalizer-vX.Y.Z.dmg`, the same way a release does.
+This builds `dist/mac-arm64/Music Title Cleaner.app` with Sparkle inside. It signs the app with your Apple Development certificate, or the identity in `SIGNING_IDENTITY`. macOS ties the permission to control Music to the signature, so without a certificate the build is signed ad hoc and macOS asks for that permission again after every build. `./install.sh` builds the app and puts it in Applications. `npm run dmg` packs it into `dist/MusicTitleCleaner-vX.Y.Z.dmg`, the same way a release does.
 
 Sparkle is an Objective-C framework, so a small Node-API addon in [native/sparkle-bridge.m](native/sparkle-bridge.m) lets the Electron main process start it. `scripts/build-app.sh` downloads the pinned Sparkle release, checks its checksum and compiles the addon with clang.
 
@@ -104,4 +104,4 @@ The first prints only the number of songs and how long reading them took. `npm r
 - [docs/apple-music-research.md](docs/apple-music-research.md) covers what Music's scripting interface allows and where it falls short.
 - [docs/design/README.md](docs/design/README.md) describes the Mavericks-style interface and how its artwork syncs from Figma.
 
-Music Title Normalizer is free under the [MIT License](LICENSE). Made by [Martin Rusetski](https://martinrusetski.com).
+Music Title Cleaner is free under the [MIT License](LICENSE). Made by [Martin Rusetski](https://martinrusetski.com).

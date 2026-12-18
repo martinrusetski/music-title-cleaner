@@ -162,7 +162,7 @@ export const previewApi: MusicNormalizerApi = {
   onSongInfoView: (listener) => onSongInfoMessage((message) => { if (message.type === "view") listener(message.view); }),
   songInfoAction: async (action) => postSongInfo({ type: "action", action }),
   resizeSongInfo: async (height) => { window.resizeTo(window.outerWidth, Math.round(height + window.outerHeight - window.innerHeight)); },
-  getAboutInfo: async () => ({ name: "Music Title Normalizer", version: "0.1.0", build: "35", copyright: "© 2026 Martin Rusetski" }),
+  getAboutInfo: async () => ({ name: "Music Title Cleaner", version: "0.1.0", build: "35", copyright: "© 2026 Martin Rusetski" }),
   openLink: async () => {},
   // `&updates` shows the Preferences row a packaged app has.
   getUpdateSettings: async () => ({ available: new URLSearchParams(window.location.search).has("updates"), automatic: true }),

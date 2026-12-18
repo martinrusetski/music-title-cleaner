@@ -1,4 +1,4 @@
-# Music Title Normalizer
+# Music Title Cleaner
 
 Status: V1 preview added on 2026-09-07. Guarded Writer and History implementation added on 2026-09-08. Controlled validation edits and user-approved batches have been written and read back in Music. Product and UX decisions confirmed on 2026-09-06. Scope: song titles and album names.
 

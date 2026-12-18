@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds "Music Title Normalizer.app" into dist/mac-arm64, with Sparkle inside for updates.
+# Builds "Music Title Cleaner.app" into dist/mac-arm64, with Sparkle inside for updates.
 #
 # Signs with your Apple Development certificate, or the identity in SIGNING_IDENTITY. macOS ties the
 # app's permission to control Music to its signature, so a build signed with the same certificate
@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP="dist/mac-arm64/Music Title Normalizer.app"
+APP="dist/mac-arm64/Music Title Cleaner.app"
 # The version is in VERSION. The build number counts the commits on main, so every later build has
 # a higher one, which is how Sparkle tells which build is newer.
 VERSION="$(tr -d '[:space:]' < VERSION)"
@@ -23,7 +23,7 @@ fi
 
 npm run build:renderer
 rm -rf "$APP"
-ELECTRON_BUILDER_CACHE="${TMPDIR:-/tmp}/music-title-normalizer-builder-cache" npx electron-builder --dir \
+ELECTRON_BUILDER_CACHE="${TMPDIR:-/tmp}/music-title-cleaner-builder-cache" npx electron-builder --dir \
     -c.extraMetadata.version="$VERSION" -c.buildVersion="$BUILD_NUMBER"
 
 # Sparkle and the addon that lets the main process drive it sit side by side in Contents/Frameworks.

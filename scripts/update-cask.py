@@ -9,7 +9,7 @@ version, archive, destination = sys.argv[1:]
 if not re.fullmatch(r'\d+\.\d+\.\d+', version):
     raise SystemExit('Expected a version such as 0.5.0')
 root = pathlib.Path(__file__).resolve().parent.parent
-text = (root / 'Casks/music-title-normalizer.rb').read_text()
+text = (root / 'Casks/music-title-cleaner.rb').read_text()
 text = re.sub(r'  version ".*"', f'  version "{version}"', text, count=1)
 checksum = hashlib.sha256(pathlib.Path(archive).read_bytes()).hexdigest()
 text = re.sub(r'  sha256 ".*"', f'  sha256 "{checksum}"', text, count=1)

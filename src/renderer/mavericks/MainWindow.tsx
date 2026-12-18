@@ -63,7 +63,7 @@ export function MainWindow() {
   const deferredSearch = useDeferredValue(search.trim().toLocaleLowerCase("en-US"));
   const modalOpen = Boolean(confirmPlan || alert);
 
-  useEffect(() => { document.title = "Music Title Normalizer"; }, []);
+  useEffect(() => { document.title = "Music Title Cleaner"; }, []);
   useEffect(() => { try { localStorage.setItem(INFO_KEY, String(infoOpen)); } catch { /* not essential */ } }, [infoOpen]);
   useEffect(() => {
     if (!notice) return;
@@ -451,7 +451,7 @@ export function MainWindow() {
 
   return (
     <div className="window main-window">
-      <WindowChrome title="Music Title Normalizer" toolbar={toolbar} />
+      <WindowChrome title="Music Title Cleaner" toolbar={toolbar} />
 
       {ready && <nav className="scope-bar" aria-label="Show">
         {SCOPES.map((scope) => (

@@ -1,14 +1,14 @@
 {
-  "name": "music-title-normalizer",
+  "name": "music-title-cleaner",
   "version": "0.1.0",
   "private": true,
   "description": "Removes labels such as Remastered and Deluxe Edition from Apple Music song and album names, with a preview and undo.",
   "author": "Martin Rusetski",
   "license": "MIT",
-  "homepage": "https://github.com/martinrusetski/music-title-normalizer",
+  "homepage": "https://github.com/martinrusetski/music-title-cleaner",
   "repository": {
     "type": "git",
-    "url": "https://github.com/martinrusetski/music-title-normalizer.git"
+    "url": "https://github.com/martinrusetski/music-title-cleaner.git"
   },
   "main": "dist-electron/electron/main.js",
   "type": "module",
@@ -49,8 +49,8 @@
     "wait-on": "latest"
   },
   "build": {
-    "appId": "com.martinrusetski.musictitlenormalizer",
-    "productName": "Music Title Normalizer",
+    "appId": "com.martinrusetski.musictitlecleaner",
+    "productName": "Music Title Cleaner",
     "electronDist": "node_modules/electron/dist",
     "electronLanguages": [
       "en",
@@ -79,8 +79,8 @@
       "identity": null,
       "icon": "build/icon.png",
       "extendInfo": {
-        "NSAppleEventsUsageDescription": "Music Title Normalizer reads your Music library and changes only the song and album names that you explicitly approve. It keeps private local history so those changes can be restored.",
-        "SUFeedURL": "https://raw.githubusercontent.com/martinrusetski/music-title-normalizer/main/appcast.xml",
+        "NSAppleEventsUsageDescription": "Music Title Cleaner reads your Music library and changes only the song and album names that you explicitly approve. It keeps private local history so those changes can be restored.",
+        "SUFeedURL": "https://raw.githubusercontent.com/martinrusetski/music-title-cleaner/main/appcast.xml",
         "SUPublicEDKey": "8Mw4wNXTR7d/bGgFZwKtuAFhBSDIUajg6ofC3ZVAttA="
       }
     },

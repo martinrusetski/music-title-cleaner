@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, screen, shell, systemPreferences } from "electron";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readlinkSync, renameSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -45,9 +45,9 @@ let allowQuit = false;
 
 const LINKS: Record<ExternalLink, string> = {
   website: "https://martinrusetski.com",
-  source: "https://github.com/martinrusetski/music-title-normalizer",
-  license: "https://github.com/martinrusetski/music-title-normalizer/blob/main/LICENSE",
-  help: "https://github.com/martinrusetski/music-title-normalizer#readme",
+  source: "https://github.com/martinrusetski/music-title-cleaner",
+  license: "https://github.com/martinrusetski/music-title-cleaner/blob/main/LICENSE",
+  help: "https://github.com/martinrusetski/music-title-cleaner#readme",
 };
 
 /** The Node-API addon in native/sparkle-bridge.m. */
@@ -111,10 +111,32 @@ function isApplyRequest(value: unknown): value is ApplyRequest {
   });
 }
 
-// Electron names the app after package.json's "name", which also named the folder that holds the saved
-// scan, settings and history. Keep that folder, and show the product name in menus and dialogs.
-app.setPath("userData", path.join(app.getPath("appData"), "music-title-normalizer"));
-app.setName("Music Title Normalizer");
+/** Whether the Electron app that owns this data folder is running: its single-instance lock names its pid. */
+function folderInUse(folder: string): boolean {
+  try {
+    const pid = Number(readlinkSync(path.join(folder, "SingletonLock")).split("-").pop());
+    if (!Number.isInteger(pid) || pid <= 0) return false;
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+// The saved scan, settings and history live in Application Support/Music Title Cleaner. Builds from before
+// the rename kept them in "music-title-normalizer", which moves over on the first launch, unless an old
+// build still has it open.
+const dataFolder = path.join(app.getPath("appData"), "Music Title Cleaner");
+const oldDataFolder = path.join(app.getPath("appData"), "music-title-normalizer");
+if (!existsSync(dataFolder) && existsSync(oldDataFolder) && !folderInUse(oldDataFolder)) {
+  try {
+    renameSync(oldDataFolder, dataFolder);
+  } catch (error) {
+    console.error("The saved data could not be moved:", error);
+  }
+}
+app.setPath("userData", existsSync(dataFolder) || !existsSync(oldDataFolder) ? dataFolder : oldDataFolder);
+app.setName("Music Title Cleaner");
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on("second-instance", () => {
@@ -240,7 +262,7 @@ function showSongInfo(): void {
 }
 
 function createWindow(): void {
-  const window = aquaWindow({ width: 1120, height: 640, minWidth: 720, minHeight: 420, title: "Music Title Normalizer" });
+  const window = aquaWindow({ width: 1120, height: 640, minWidth: 720, minHeight: 420, title: "Music Title Cleaner" });
 
   mainWindow = window;
   window.on("closed", () => {

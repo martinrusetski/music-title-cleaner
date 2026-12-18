@@ -8,7 +8,7 @@ export function AboutWindow() {
   const [info, setInfo] = useState<AboutInfo | null>(null);
 
   useEffect(() => {
-    document.title = "About Music Title Normalizer";
+    document.title = "About Music Title Cleaner";
     let cancelled = false;
     void window.musicNormalizer.getAboutInfo().then((value) => { if (!cancelled) setInfo(value); });
     return () => { cancelled = true; };
@@ -23,7 +23,7 @@ export function AboutWindow() {
       <WindowChrome title="" titleOnly canMinimize={false} canZoom={false} />
       <main className="about-content">
         <img className="about-icon" src={appIcon} width={64} height={64} alt="" draggable={false} />
-        <h1 className="about-name">{info?.name ?? "Music Title Normalizer"}</h1>
+        <h1 className="about-name">{info?.name ?? "Music Title Cleaner"}</h1>
         <p className="about-version">{info ? `Version ${info.version}${info.build ? ` (${info.build})` : ""}` : "\u00a0"}</p>
         <div className="about-credits">
           <p>Made by Martin Rusetski</p>
