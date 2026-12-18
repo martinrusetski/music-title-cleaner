@@ -7,8 +7,6 @@ A Mac app that cleans up song and album names in Apple Music. It finds the label
   <img src="docs/images/main-window-light.png" alt="The main window, listing songs such as Nickelback's Photograph and Crazy Frog's Axel F with the labels it would remove struck through">
 </picture>
 
-The songs in the screenshot are real. The labels are made up, and no cleanup will fix the music itself.
-
 ## Install
 
 Music Title Cleaner runs on macOS 13 or later, on Macs with Apple silicon.

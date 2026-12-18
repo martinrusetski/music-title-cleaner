@@ -45,6 +45,19 @@ describe("deletedChangeParts", () => {
     });
   });
 
+  it("strikes whole words when the kept word starts like the removed one", () => {
+    expect(deletedChangeParts("Song (Deluxe / Dance Mix)", "Song (Dance Mix)")).toEqual({
+      before: "Song (",
+      deleted: "Deluxe / ",
+      after: "Dance Mix)",
+    });
+    expect(deletedChangeParts("Song (Remastered / Radio Edit)", "Song (Radio Edit)")).toEqual({
+      before: "Song (",
+      deleted: "Remastered / ",
+      after: "Radio Edit)",
+    });
+  });
+
   it("rejects changes that are not deletion-only", () => {
     expect(deletedChangeParts("Original", "Replacement")).toBeNull();
   });
