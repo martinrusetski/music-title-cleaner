@@ -48,12 +48,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     set(document.hasFocus());
     let cancelled = false;
     window.musicNormalizer.getWindowState?.().then((state) => { if (!cancelled) set(state.focused); }).catch(() => undefined);
+    // The main process decides, because the main window stays active while its Song Info panel has focus.
     const unsubscribe = window.musicNormalizer.onWindowState?.((state) => set(state.focused));
-    const onFocus = () => set(true);
-    const onBlur = () => set(false);
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("blur", onBlur);
-    return () => { cancelled = true; unsubscribe?.(); window.removeEventListener("focus", onFocus); window.removeEventListener("blur", onBlur); };
+    return () => { cancelled = true; unsubscribe?.(); };
   }, []);
 
   const setAppearance = (value: Appearance) => {

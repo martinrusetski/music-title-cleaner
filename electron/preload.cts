@@ -41,6 +41,27 @@ const api: MusicNormalizerApi = {
     ipcRenderer.on("music:snapshot-updated", handler);
     return () => ipcRenderer.removeListener("music:snapshot-updated", handler);
   },
+  showSongInfo: () => ipcRenderer.invoke("song-info:show"),
+  hideSongInfo: () => ipcRenderer.invoke("song-info:hide"),
+  updateSongInfo: (view) => ipcRenderer.invoke("song-info:update", view),
+  onSongInfoAction: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, action: import("../src/shared/api.js").SongInfoAction) => listener(action);
+    ipcRenderer.on("song-info:action", handler);
+    return () => ipcRenderer.removeListener("song-info:action", handler);
+  },
+  onSongInfoClosed: (listener) => {
+    const handler = () => listener();
+    ipcRenderer.on("song-info:closed", handler);
+    return () => ipcRenderer.removeListener("song-info:closed", handler);
+  },
+  getSongInfo: () => ipcRenderer.invoke("song-info:get"),
+  onSongInfoView: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, view: import("../src/shared/api.js").SongInfoView) => listener(view);
+    ipcRenderer.on("song-info:view", handler);
+    return () => ipcRenderer.removeListener("song-info:view", handler);
+  },
+  songInfoAction: (action) => ipcRenderer.invoke("song-info:act", action),
+  resizeSongInfo: (height) => ipcRenderer.invoke("song-info:resize", height),
   openHistory: () => ipcRenderer.invoke("history:open"),
   listHistory: () => ipcRenderer.invoke("history:list"),
   previewRestore: (batchId, operationIds) => ipcRenderer.invoke("history:preview-restore", batchId, operationIds),

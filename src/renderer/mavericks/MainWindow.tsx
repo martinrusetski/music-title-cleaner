@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { MusicScan, ScanProgress } from "../../music/types";
 import { applyHistoryBatchToScan } from "../../music/scanReconciliation";
-import type { ScopeFilter } from "../../shared/api";
+import type { ScopeFilter, SongInfoAction, SongInfoView } from "../../shared/api";
 import type { ApplyResult, PreflightIssue, WriterProgress } from "../../shared/history";
 import { buildApplyPlan, type ApplyPlan } from "../applyPlan";
 import { loadIgnoredTrackIds, saveIgnoredTrackIds } from "../ignoredSongsPersistence";
@@ -11,7 +11,6 @@ import { loadPreviewSettings, PREVIEW_SETTINGS_KEY } from "../settingsPersistenc
 import type { PreviewSettings } from "../viewTypes";
 import { AlertSheet, type SheetButton } from "./AlertSheet";
 import { Menu, ProgressBar, PushButton, Spinner, WindowChrome, type MenuEntry } from "./controls";
-import { SongInfoPanel } from "./SongInfoPanel";
 import { SongTable, statusLabel, type TableRow } from "./SongTable";
 
 type AppState = "loading-cache" | "idle" | "needs-music" | "scanning" | "ready" | "failed";
@@ -176,6 +175,29 @@ export function MainWindow() {
   const checkedCount = checked.size;
   const busy = Boolean(applying) || refreshing;
 
+  // Song Info is a separate window: show it, keep it current, and carry out its buttons here.
+  const infoShown = state === "ready" && infoOpen;
+  const songInfoView = useMemo<SongInfoView>(() => {
+    const eligible = highlightedRows.filter((row) => row.selectionEnabled && !row.ignored);
+    const only = highlightedRows.length === 1 ? highlightedRows[0] : null;
+    return {
+      count: highlightedRows.length,
+      row: only && {
+        originalSong: only.originalSong, proposedSong: only.proposedSong, originalAlbum: only.originalAlbum, proposedAlbum: only.proposedAlbum,
+        artist: only.artist, status: only.status, reason: only.reason, ignored: only.ignored, conflictingRecords: only.conflictingRecords,
+        trackNumber: only.trackNumber, trackCount: only.trackCount, discNumber: only.discNumber, source: only.source, cloudStatus: only.cloudStatus,
+      },
+      eligibleCount: eligible.length,
+      checkedCount: eligible.filter((row) => checked.has(row.id)).length,
+      allIgnored: highlightedRows.length > 0 && highlightedRows.every((row) => row.ignored),
+      disabled: busy || modalOpen,
+    };
+  }, [highlightedRows, checked, busy, modalOpen]);
+  useEffect(() => { void (infoShown ? window.musicNormalizer.showSongInfo() : window.musicNormalizer.hideSongInfo()).catch(() => undefined); }, [infoShown]);
+  useEffect(() => { if (infoShown) void window.musicNormalizer.updateSongInfo(songInfoView).catch(() => undefined); }, [infoShown, songInfoView]);
+  useEffect(() => window.musicNormalizer.onSongInfoClosed(() => setInfoOpen(false)), []);
+  const songInfoActionRef = useRef<(action: SongInfoAction) => void>(() => {});
+
   const setCheckedRows = useCallback((ids: ReadonlySet<string>, value: boolean) => {
     const eligible = new Set([...ids].filter((id) => !rowsById.get(id)?.ignored));
     setChecked((current) => setPreviewSelection(proposals, current, eligible, value));
@@ -204,6 +226,13 @@ export function MainWindow() {
     for (const row of rows) next.delete(row.persistentId);
     saveIgnored(next, `${plural(rows.length, "song")} returned to the list.`);
   };
+  songInfoActionRef.current = (action) => {
+    if (busy || modalOpen) return;
+    if (action === "ignore") ignoreRows(new Set(highlightedRows.map((row) => row.id)));
+    else if (action === "unignore") unignoreRows(new Set(highlightedRows.map((row) => row.id)));
+    else setCheckedRows(new Set(highlightedRows.filter((row) => row.selectionEnabled && !row.ignored).map((row) => row.id)), action === "check");
+  };
+  useEffect(() => window.musicNormalizer.onSongInfoAction((action) => songInfoActionRef.current(action)), []);
 
   const startScan = async () => {
     setError(""); setNotice("");
@@ -474,11 +503,6 @@ export function MainWindow() {
       )}
 
       <footer className="status-bar" aria-live="polite">{statusContent}</footer>
-
-      {ready && infoOpen && (
-        <SongInfoPanel rows={highlightedRows} checked={checked} disabled={busy} onSetChecked={setCheckedRows}
-          onIgnore={ignoreRows} onUnignore={unignoreRows} onClose={() => setInfoOpen(false)} />
-      )}
 
       {menu && <Menu
         entries={menuEntries(menu.ids, menu.source)}

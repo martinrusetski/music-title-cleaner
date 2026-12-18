@@ -1,6 +1,6 @@
 // Development-only fixture for `?preview=ui`. It never invokes the Music bridge.
 // Songs are the fictional examples from the Figma mockup. Add `&empty` to start without a scan, `&slow` for a long Update Library.
-import type { MusicNormalizerApi } from "../shared/api";
+import type { MusicNormalizerApi, SongInfoAction, SongInfoView } from "../shared/api";
 import type { HistoryBatch, HistoryOperation, WriterProgress } from "../shared/history";
 import type { MusicScan, MusicTrackRecord, ScanProgress } from "../music/types";
 
@@ -45,11 +45,34 @@ const blocked = async (): Promise<never> => { throw new Error("Music operations 
 let stop = false;
 let stopScan = false;
 
+// Song Info opens as a popup; the two pages talk over a BroadcastChannel in place of the main process.
+type SongInfoMessage = { type: "get" } | { type: "view"; view: SongInfoView } | { type: "action"; action: SongInfoAction } | { type: "closed" };
+const songInfoChannel = new BroadcastChannel("preview-song-info");
+const postSongInfo = (message: SongInfoMessage) => songInfoChannel.postMessage(message);
+const onSongInfoMessage = (handler: (message: SongInfoMessage) => void) => {
+  const listener = (event: MessageEvent<SongInfoMessage>) => handler(event.data);
+  songInfoChannel.addEventListener("message", listener);
+  return () => songInfoChannel.removeEventListener("message", listener);
+};
+let songInfoPopup: Window | null = null;
+let songInfoView: SongInfoView | null = null;
+let songInfoHiding = false;
+onSongInfoMessage((message) => { if (message.type === "get" && songInfoView) postSongInfo({ type: "view", view: songInfoView }); });
+if (new URLSearchParams(window.location.search).get("window") === "song-info") {
+  window.addEventListener("pagehide", () => postSongInfo({ type: "closed" }));
+}
+
 export const previewApi: MusicNormalizerApi = {
   openSettings: async () => { window.open("/?preview=ui&window=settings", "settings", "width=460,height=292"); },
   windowControl: async (action) => { if (action === "close") window.close(); },
   getWindowState: async () => ({ focused: document.hasFocus(), maximized: false, minimizable: true, maximizable: true }),
-  onWindowState: () => () => {},
+  onWindowState: (listener) => {
+    const onFocus = () => listener({ focused: true, maximized: false });
+    const onBlur = () => listener({ focused: false, maximized: false });
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("blur", onBlur);
+    return () => { window.removeEventListener("focus", onFocus); window.removeEventListener("blur", onBlur); };
+  },
   setInterfaceMenuState: async () => {}, onInterfaceCommand: () => () => {},
   isMusicRunning: async () => true, openMusic: blocked,
   loadCachedScan: async () => ({ ok: true, scan: new URLSearchParams(window.location.search).has("empty") ? null : scan }),
@@ -120,4 +143,23 @@ export const previewApi: MusicNormalizerApi = {
   forgetHistory: async (batchId) => { const index = history.findIndex((item) => item.id === batchId); if (index >= 0) history.splice(index, 1); return { ok: true }; },
   listHistory: async () => history,
   openHistory: async () => { window.open("/?preview=ui&window=history", "history", "width=720,height=440"); },
+  showSongInfo: async () => {
+    if (!songInfoPopup || songInfoPopup.closed) songInfoPopup = window.open("/?preview=ui&window=song-info", "song-info", "popup,width=260,height=360");
+  },
+  hideSongInfo: async () => {
+    songInfoHiding = true;
+    songInfoPopup?.close();
+    songInfoPopup = null;
+    setTimeout(() => { songInfoHiding = false; }, 200);
+  },
+  updateSongInfo: async (view) => { songInfoView = view; postSongInfo({ type: "view", view }); },
+  onSongInfoAction: (listener) => onSongInfoMessage((message) => { if (message.type === "action") listener(message.action); }),
+  onSongInfoClosed: (listener) => onSongInfoMessage((message) => { if (message.type === "closed" && !songInfoHiding) listener(); }),
+  getSongInfo: async () => new Promise((resolve) => {
+    const stopListening = onSongInfoMessage((message) => { if (message.type === "view") { stopListening(); resolve(message.view); } });
+    postSongInfo({ type: "get" });
+  }),
+  onSongInfoView: (listener) => onSongInfoMessage((message) => { if (message.type === "view") listener(message.view); }),
+  songInfoAction: async (action) => postSongInfo({ type: "action", action }),
+  resizeSongInfo: async (height) => { window.resizeTo(window.outerWidth, Math.round(height + window.outerHeight - window.innerHeight)); },
 };

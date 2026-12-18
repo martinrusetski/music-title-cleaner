@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, systemPreferences } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, screen, systemPreferences } from "electron";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,13 +18,22 @@ import { HistoryStore } from "../src/history/historyStore.js";
 import { WriterService } from "../src/writer/writerService.js";
 import { DEFAULT_NORMALIZER_SETTINGS } from "../src/domain/proposals.js";
 import type { ApplyRequest } from "../src/shared/history.js";
-import type { InterfaceCommand, InterfaceMenuState } from "../src/shared/api.js";
+import type { InterfaceCommand, InterfaceMenuState, SongInfoView } from "../src/shared/api.js";
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
 const FILTERS = ["all", "ready", "review", "not-eligible", "ignored"];
 let historyWindow: BrowserWindow | null = null;
 let settingsWindow: BrowserWindow | null = null;
 let mainWindow: BrowserWindow | null = null;
+let songInfoWindow: BrowserWindow | null = null;
+let songInfoView: SongInfoView | null = null;
+/** The main window wants Song Info open; it stays hidden while another app is active. */
+let songInfoWanted = false;
+/** The panel is shown only once it has fitted itself to its content. */
+let songInfoSized = false;
+let quitting = false;
+const SONG_INFO_ACTIONS = ["check", "uncheck", "ignore", "unignore"];
+const SONG_INFO_WIDTH = 260;
 let historyStore: HistoryStore;
 let snapshotStore: SnapshotStore;
 let writerService: WriterService;
@@ -60,7 +69,7 @@ function isApplyRequest(value: unknown): value is ApplyRequest {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on("second-instance", () => {
-  const window = BrowserWindow.getAllWindows()[0];
+  const window = mainWindow ?? BrowserWindow.getAllWindows()[0];
   if (window) {
     if (window.isMinimized()) window.restore();
     window.show();
@@ -81,7 +90,7 @@ function formatLocale(): string {
   return /^[A-Z]{2}$/.test(country) ? `${language}-${country}` : app.getSystemLocale();
 }
 
-function loadWindow(window: BrowserWindow, route?: "history" | "settings"): void {
+function loadWindow(window: BrowserWindow, route?: "history" | "settings" | "song-info"): void {
   const developmentUrl = process.env.VITE_DEV_SERVER_URL;
   if (developmentUrl) {
     const url = new URL(developmentUrl);
@@ -112,16 +121,84 @@ function aquaWindow(options: Electron.BrowserWindowConstructorOptions): BrowserW
       sandbox: true,
     },
   });
-  const sendFocus = () => { if (!window.webContents.isDestroyed()) window.webContents.send("window:state-changed", { focused: window.isFocused(), maximized: window.isMaximized() }); };
+  // Focus moves between the main window and Song Info as a blur then a focus; wait for both before redrawing.
+  const sendFocus = () => setImmediate(() => {
+    const paired = window === mainWindow || window === songInfoWindow;
+    for (const target of paired ? [mainWindow, songInfoWindow] : [window]) if (target) sendWindowState(target);
+  });
   for (const name of ["focus", "blur", "maximize", "unmaximize"] as const) window.on(name as "focus", sendFocus);
   return window;
+}
+
+/** Song Info is a utility panel: like a Mavericks main window and its panel, both look active while either has focus. */
+function chromeFocused(window: BrowserWindow): boolean {
+  const pair = [mainWindow, songInfoWindow];
+  if (!pair.includes(window)) return window.isFocused();
+  return pair.some((candidate) => candidate && !candidate.isDestroyed() && candidate.isFocused());
+}
+
+function sendWindowState(window: BrowserWindow): void {
+  if (window.isDestroyed() || window.webContents.isDestroyed()) return;
+  window.webContents.send("window:state-changed", { focused: chromeFocused(window), maximized: window.isMaximized() });
+}
+
+function liveSongInfoWindow(): BrowserWindow | null {
+  return songInfoWindow && !songInfoWindow.isDestroyed() ? songInfoWindow : null;
+}
+
+/** Hides the panel; when it had focus, the main window takes it back. */
+function hideSongInfo(): void {
+  const panel = liveSongInfoWindow();
+  if (!panel?.isVisible()) return;
+  const hadFocus = panel.isFocused();
+  panel.hide();
+  if (hadFocus && mainWindow && !mainWindow.isDestroyed()) mainWindow.focus();
+}
+
+// Song Info is its own window, independent of the main window's frame. It floats above the app's windows,
+// is not listed in the Window menu, and hides while another app is active, as Mavericks utility panels do.
+// It opens without taking focus, so the song list keeps the keyboard.
+function showSongInfo(): void {
+  songInfoWanted = true;
+  const existing = liveSongInfoWindow();
+  if (existing) {
+    if (songInfoSized && !existing.isVisible() && BrowserWindow.getFocusedWindow()) existing.showInactive();
+    return;
+  }
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const main = mainWindow.getBounds();
+  const area = screen.getDisplayMatching(main).workArea;
+  const panel = aquaWindow({
+    x: Math.max(area.x, Math.min(main.x + main.width - 30 - SONG_INFO_WIDTH, area.x + area.width - SONG_INFO_WIDTH)),
+    y: Math.max(area.y, main.y + 120),
+    width: SONG_INFO_WIDTH, height: 360,
+    resizable: false, minimizable: false, maximizable: false, title: "Song Info",
+  });
+  panel.setAlwaysOnTop(true, "floating");
+  panel.excludedFromShownWindowsMenu = true;
+  songInfoWindow = panel;
+  songInfoSized = false;
+  // Closing the panel (its close button, Escape or Command-W) hides it for reuse and tells the main window.
+  panel.on("close", (event) => {
+    if (quitting || !mainWindow || mainWindow.isDestroyed()) return;
+    event.preventDefault();
+    songInfoWanted = false;
+    hideSongInfo();
+    mainWindow.webContents.send("song-info:closed");
+  });
+  panel.on("closed", () => { if (songInfoWindow === panel) { songInfoWindow = null; songInfoSized = false; } });
+  loadWindow(panel, "song-info");
 }
 
 function createWindow(): void {
   const window = aquaWindow({ width: 1120, height: 640, minWidth: 720, minHeight: 420, title: "Music Title Normalizer" });
 
   mainWindow = window;
-  window.on("closed", () => { mainWindow = null; });
+  window.on("closed", () => {
+    mainWindow = null;
+    songInfoWanted = false;
+    liveSongInfoWindow()?.destroy();
+  });
 
   window.once("ready-to-show", () => window.show());
   loadWindow(window);
@@ -212,7 +289,7 @@ app.whenReady().then(() => {
   });
   ipcMain.handle("window:state", (event) => {
     const window = BrowserWindow.fromWebContents(event.sender);
-    return { focused: Boolean(window?.isFocused()), maximized: Boolean(window?.isMaximized()), minimizable: Boolean(window?.isMinimizable()), maximizable: Boolean(window?.isMaximizable()) };
+    return { focused: Boolean(window && chromeFocused(window)), maximized: Boolean(window?.isMaximized()), minimizable: Boolean(window?.isMinimizable()), maximizable: Boolean(window?.isMaximizable()) };
   });
   historyStore = new HistoryStore(path.join(app.getPath("userData"), "History"));
   snapshotStore = new SnapshotStore(path.join(app.getPath("userData"), "Snapshots"));
@@ -298,6 +375,40 @@ app.whenReady().then(() => {
     return result;
   });
   ipcMain.handle("writer:stop", () => { if (writerService.isBusy()) writerService.requestStopAfterCurrent(); });
+  ipcMain.handle("song-info:show", (event) => { if (event.sender === mainWindow?.webContents) showSongInfo(); });
+  ipcMain.handle("song-info:hide", (event) => {
+    if (event.sender !== mainWindow?.webContents) return;
+    songInfoWanted = false;
+    hideSongInfo();
+  });
+  ipcMain.handle("song-info:update", (event, view: unknown) => {
+    if (event.sender !== mainWindow?.webContents || !view || typeof view !== "object") return;
+    songInfoView = view as SongInfoView;
+    const panel = liveSongInfoWindow();
+    if (panel && !panel.webContents.isDestroyed()) panel.webContents.send("song-info:view", songInfoView);
+  });
+  ipcMain.handle("song-info:get", (event) => event.sender === liveSongInfoWindow()?.webContents ? songInfoView : null);
+  ipcMain.handle("song-info:act", (event, action: unknown) => {
+    if (event.sender !== liveSongInfoWindow()?.webContents || typeof action !== "string" || !SONG_INFO_ACTIONS.includes(action)) return;
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("song-info:action", action);
+  });
+  // The panel hugs its content, scrolling only when that would run past the bottom of the screen.
+  ipcMain.handle("song-info:resize", (event, height: unknown) => {
+    const panel = liveSongInfoWindow();
+    if (!panel || event.sender !== panel.webContents || typeof height !== "number" || !Number.isFinite(height)) return;
+    const bounds = panel.getBounds();
+    const area = screen.getDisplayMatching(bounds).workArea;
+    const room = area.y + area.height - bounds.y;
+    const fitted = Math.round(Math.max(Math.min(height, 200), Math.min(height, room)));
+    if (fitted !== bounds.height) panel.setBounds({ ...bounds, height: fitted });
+    songInfoSized = true;
+    if (songInfoWanted && !panel.isVisible() && BrowserWindow.getFocusedWindow()) panel.showInactive();
+  });
+  app.on("did-resign-active", () => liveSongInfoWindow()?.hide());
+  app.on("did-become-active", () => {
+    const panel = liveSongInfoWindow();
+    if (panel && songInfoWanted && songInfoSized && !panel.isVisible()) panel.showInactive();
+  });
   ipcMain.handle("history:open", () => openHistoryWindow());
   ipcMain.handle("history:list", () => historyStore.list());
   ipcMain.handle("history:preview-restore", async (_event, batchId: unknown, operationIds?: unknown) => {
@@ -343,7 +454,7 @@ app.whenReady().then(() => {
 });
 
 app.on("before-quit", (event) => {
-  if (allowQuit || !writerService?.isBusy()) return;
+  if (allowQuit || !writerService?.isBusy()) { quitting = true; return; }
   event.preventDefault();
   const choice = dialog.showMessageBoxSync({
     type: "warning",
