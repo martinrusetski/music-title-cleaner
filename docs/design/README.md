@@ -32,7 +32,8 @@ All windows use `titleBarStyle: "hidden"` with the native traffic lights hidden.
 
 - Main window: 1120 × 640 (minimum 720 × 420). Toolbar with Scan, Apply…, flexible space, Action menu, Song Info toggle and search; scope bar; song table; status bar.
 - History: 720 × 440 (minimum 520 × 300), title bar only, outline table and a footer with Restore….
-- Preferences: 460 × 292, not resizable, minimize and zoom disabled.
+- Preferences: 460 × 292, not resizable, minimize and zoom disabled. A packaged app adds an Updates row for Sparkle's automatic checks, which makes it 460 × 335.
+- About: 284 × 276, title bar only, close button only. It follows the Mavericks standard About panel: a 64 pt icon, the name in Lucida Grande 14 bold, then 10 pt lines for the version and build, the credits with links to martinrusetski.com, the source and the license, and the copyright. The design isn't in Figma.
 
 ## Behavior
 

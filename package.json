@@ -2,13 +2,20 @@
   "name": "music-title-normalizer",
   "version": "0.1.0",
   "private": true,
-  "description": "A careful cleanup tool for edition labels in Apple Music, with guarded writes and local undo history.",
+  "description": "Removes labels such as Remastered and Deluxe Edition from Apple Music song and album names, with a preview and undo.",
+  "author": "Martin Rusetski",
+  "license": "MIT",
+  "homepage": "https://github.com/martinrusetski/music-title-normalizer",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/martinrusetski/music-title-normalizer.git"
+  },
   "main": "dist-electron/electron/main.js",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k \"vite\" \"npm:dev:electron\"",
     "dev:electron": "wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .",
-    "build": "tsc -b && vite build && cross-env ELECTRON_BUILDER_CACHE=$TMPDIR/music-title-normalizer-builder-cache electron-builder --dir && codesign --force --deep --sign - \"dist/mac-arm64/Music Title Normalizer.app\"",
+    "build": "scripts/build-app.sh",
     "build:renderer": "tsc -b && vite build",
     "start": "electron .",
     "test": "vitest run",
@@ -17,7 +24,8 @@
     "benchmark:import": "tsx scripts/benchmark-music-import.ts",
     "probe": "tsx scripts/probe-music.ts",
     "aqua:check": "python3 \"${AQUA_SKILL:-$HOME/.claude/skills/classic-aqua-ui}/figma/tools/app-art/sync_app_art.py\" src/renderer/mavericks/aqua-art.json --check",
-    "aqua:sync": "python3 \"${AQUA_SKILL:-$HOME/.claude/skills/classic-aqua-ui}/figma/tools/app-art/sync_app_art.py\" src/renderer/mavericks/aqua-art.json"
+    "aqua:sync": "python3 \"${AQUA_SKILL:-$HOME/.claude/skills/classic-aqua-ui}/figma/tools/app-art/sync_app_art.py\" src/renderer/mavericks/aqua-art.json",
+    "dmg": "scripts/make-dmg.sh"
   },
   "dependencies": {
     "@tanstack/react-virtual": "latest",
@@ -33,6 +41,7 @@
     "cross-env": "latest",
     "electron": "latest",
     "electron-builder": "latest",
+    "node-api-headers": "^1.9.0",
     "tsx": "latest",
     "typescript": "latest",
     "vite": "latest",
@@ -40,7 +49,7 @@
     "wait-on": "latest"
   },
   "build": {
-    "appId": "com.martin.music-title-normalizer",
+    "appId": "com.martinrusetski.musictitlenormalizer",
     "productName": "Music Title Normalizer",
     "electronDist": "node_modules/electron/dist",
     "electronLanguages": [
@@ -70,8 +79,11 @@
       "identity": null,
       "icon": "build/icon.png",
       "extendInfo": {
-        "NSAppleEventsUsageDescription": "Music Title Normalizer reads your Music library and changes only the song and album names that you explicitly approve. It keeps private local history so those changes can be restored."
+        "NSAppleEventsUsageDescription": "Music Title Normalizer reads your Music library and changes only the song and album names that you explicitly approve. It keeps private local history so those changes can be restored.",
+        "SUFeedURL": "https://raw.githubusercontent.com/martinrusetski/music-title-normalizer/main/appcast.xml",
+        "SUPublicEDKey": "8Mw4wNXTR7d/bGgFZwKtuAFhBSDIUajg6ofC3ZVAttA="
       }
-    }
+    },
+    "copyright": "© 2026 Martin Rusetski"
   }
 }

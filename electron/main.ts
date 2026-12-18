@@ -1,5 +1,7 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, screen, systemPreferences } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, screen, shell, systemPreferences } from "electron";
+import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -18,11 +20,12 @@ import { HistoryStore } from "../src/history/historyStore.js";
 import { WriterService } from "../src/writer/writerService.js";
 import { DEFAULT_NORMALIZER_SETTINGS } from "../src/domain/proposals.js";
 import type { ApplyRequest } from "../src/shared/history.js";
-import type { InterfaceCommand, InterfaceMenuState, SongInfoView } from "../src/shared/api.js";
+import type { AboutInfo, ExternalLink, InterfaceCommand, InterfaceMenuState, SongInfoView, UpdateSettings } from "../src/shared/api.js";
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
 const FILTERS = ["all", "ready", "review", "not-eligible", "ignored"];
 let historyWindow: BrowserWindow | null = null;
+let aboutWindow: BrowserWindow | null = null;
 let settingsWindow: BrowserWindow | null = null;
 let mainWindow: BrowserWindow | null = null;
 let songInfoWindow: BrowserWindow | null = null;
@@ -39,6 +42,47 @@ let snapshotStore: SnapshotStore;
 let writerService: WriterService;
 let quitAfterCurrentGroup = false;
 let allowQuit = false;
+
+const LINKS: Record<ExternalLink, string> = {
+  website: "https://martinrusetski.com",
+  source: "https://github.com/martinrusetski/music-title-normalizer",
+  license: "https://github.com/martinrusetski/music-title-normalizer/blob/main/LICENSE",
+  help: "https://github.com/martinrusetski/music-title-normalizer#readme",
+};
+
+/** The Node-API addon in native/sparkle-bridge.m. */
+interface SparkleBridge {
+  start(): void;
+  checkForUpdates(): void;
+  automaticallyChecks(): boolean;
+  setAutomaticallyChecks(value: boolean): void;
+}
+
+/**
+ * Starts Sparkle, which scripts/build-app.sh puts in the packaged app's Contents/Frameworks with the addon.
+ * Development runs have neither, so they have no updater and no Check for Updates.
+ */
+function startUpdater(): SparkleBridge | null {
+  if (!app.isPackaged) return null;
+  try {
+    const bridge = createRequire(import.meta.url)(path.join(process.resourcesPath, "../Frameworks/SparkleBridge.node")) as SparkleBridge;
+    bridge.start();
+    return bridge;
+  } catch (error) {
+    console.error("Sparkle could not start:", error);
+    return null;
+  }
+}
+
+/** The build number Sparkle compares, from the packaged app's Info.plist. */
+function buildNumber(): string | undefined {
+  if (!app.isPackaged) return undefined;
+  try {
+    return readFileSync(path.join(process.resourcesPath, "../Info.plist"), "utf8").match(/<key>CFBundleVersion<\/key>\s*<string>([^<]*)<\/string>/)?.[1];
+  } catch {
+    return undefined;
+  }
+}
 
 function isApplyRequest(value: unknown): value is ApplyRequest {
   if (!value || typeof value !== "object") return false;
@@ -67,6 +111,11 @@ function isApplyRequest(value: unknown): value is ApplyRequest {
   });
 }
 
+// Electron names the app after package.json's "name", which also named the folder that holds the saved
+// scan, settings and history. Keep that folder, and show the product name in menus and dialogs.
+app.setPath("userData", path.join(app.getPath("appData"), "music-title-normalizer"));
+app.setName("Music Title Normalizer");
+
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on("second-instance", () => {
   const window = mainWindow ?? BrowserWindow.getAllWindows()[0];
@@ -90,7 +139,7 @@ function formatLocale(): string {
   return /^[A-Z]{2}$/.test(country) ? `${language}-${country}` : app.getSystemLocale();
 }
 
-function loadWindow(window: BrowserWindow, route?: "history" | "settings" | "song-info"): void {
+function loadWindow(window: BrowserWindow, route?: "history" | "settings" | "song-info" | "about"): void {
   const developmentUrl = process.env.VITE_DEV_SERVER_URL;
   if (developmentUrl) {
     const url = new URL(developmentUrl);
@@ -221,10 +270,20 @@ function openSettingsWindow(): void {
     if (settingsWindow.isMinimized()) settingsWindow.restore();
     settingsWindow.show(); settingsWindow.focus(); return;
   }
-  settingsWindow = aquaWindow({ width: 460, height: 292, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, title: "Preferences" });
+  // A packaged app adds the Updates row.
+  settingsWindow = aquaWindow({ width: 460, height: updater ? 335 : 292, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, title: "Preferences" });
   settingsWindow.once("ready-to-show", () => settingsWindow?.show());
   settingsWindow.on("closed", () => { settingsWindow = null; });
   loadWindow(settingsWindow, "settings");
+}
+
+// Like the Mavericks About panel: close button only, and one window however often it's chosen.
+function openAboutWindow(): void {
+  if (aboutWindow && !aboutWindow.isDestroyed()) { aboutWindow.show(); aboutWindow.focus(); return; }
+  aboutWindow = aquaWindow({ width: 284, height: 276, resizable: false, maximizable: false, minimizable: false, title: `About ${app.getName()}` });
+  aboutWindow.once("ready-to-show", () => aboutWindow?.show());
+  aboutWindow.on("closed", () => { aboutWindow = null; });
+  loadWindow(aboutWindow, "about");
 }
 
 function broadcastSnapshotUpdate(batch: import("../src/shared/history.js").SnapshotUpdate): void {
@@ -233,14 +292,18 @@ function broadcastSnapshotUpdate(batch: import("../src/shared/history.js").Snaps
   }
 }
 
+let updater: SparkleBridge | null = null;
+
 app.whenReady().then(() => {
+  updater = startUpdater();
+  const checkForUpdates = updater ? [{ label: "Check for Updates…", click: () => updater?.checkForUpdates() }] : [];
   const command = (value: InterfaceCommand) => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     mainWindow.show(); mainWindow.focus();
     mainWindow.webContents.send("ui:command", value);
   };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: app.getName(), submenu: [{ role: "about" }, { type: "separator" }, { id: "settings", label: "Preferences…", accelerator: "CmdOrCtrl+,", click: openSettingsWindow }, { type: "separator" }, { role: "services" }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }] },
+    { label: app.getName(), submenu: [{ label: `About ${app.getName()}`, click: openAboutWindow }, ...checkForUpdates, { type: "separator" }, { id: "settings", label: "Preferences…", accelerator: "CmdOrCtrl+,", click: openSettingsWindow }, { type: "separator" }, { role: "services" }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }] },
     { label: "File", submenu: [
       { id: "scan", label: "Scan Library", accelerator: "CmdOrCtrl+R", enabled: false, click: () => command("update-library") },
       { id: "review", label: "Apply…", enabled: false, click: () => command("review-apply") },
@@ -257,8 +320,17 @@ app.whenReady().then(() => {
       { type: "separator" }, { role: "togglefullscreen" },
     ] },
     { role: "windowMenu" },
+    { role: "help", submenu: [{ label: `${app.getName()} Help`, click: () => void shell.openExternal(LINKS.help) }] },
   ]));
   ipcMain.handle("settings:open", openSettingsWindow);
+  ipcMain.handle("about:info", (): AboutInfo => ({ name: app.getName(), version: app.getVersion(), build: buildNumber(), copyright: "© 2026 Martin Rusetski" }));
+  ipcMain.handle("link:open", (_event, link: unknown) => {
+    if (typeof link === "string" && Object.hasOwn(LINKS, link)) return shell.openExternal(LINKS[link as ExternalLink]);
+  });
+  ipcMain.handle("updates:settings", (): UpdateSettings => ({ available: Boolean(updater), automatic: updater?.automaticallyChecks() ?? false }));
+  ipcMain.handle("updates:set-automatic", (_event, value: unknown) => {
+    if (typeof value === "boolean") updater?.setAutomaticallyChecks(value);
+  });
   ipcMain.handle("ui:menu-state", (event, value: unknown) => {
     if (event.sender !== mainWindow?.webContents || !value || typeof value !== "object") return;
     const state = value as InterfaceMenuState;

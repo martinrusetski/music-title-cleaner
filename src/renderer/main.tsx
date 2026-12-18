@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./mavericks/mavericks.css";
+import { AboutWindow } from "./mavericks/AboutWindow";
 import { HistoryWindow } from "./mavericks/HistoryWindow";
 import { MainWindow } from "./mavericks/MainWindow";
 import { PreferencesWindow } from "./mavericks/PreferencesWindow";
@@ -12,7 +13,7 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("prev
 }
 
 const view = new URLSearchParams(window.location.search).get("window");
-const rootView = view === "settings" ? <PreferencesWindow /> : view === "history" ? <HistoryWindow /> : view === "song-info" ? <SongInfoWindow /> : <MainWindow />;
+const rootView = view === "about" ? <AboutWindow /> : view === "settings" ? <PreferencesWindow /> : view === "history" ? <HistoryWindow /> : view === "song-info" ? <SongInfoWindow /> : <MainWindow />;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

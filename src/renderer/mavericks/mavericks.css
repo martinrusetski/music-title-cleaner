@@ -433,3 +433,18 @@ button { background: none; border: 0; padding: 0; }
 .pref-row.popup-row { align-items: center; }
 .pref-row.popup-row .pref-label { padding-top: 0; }
 .pref-error { margin: 10px 0 0 120px; font-size: 11px; color: #c00; }
+
+/* About: the Mavericks standard About panel, a 64 pt icon over Lucida Grande 14 bold and 10 pt lines. */
+.about { background: var(--surface); --link: #0645c9; }
+:root[data-theme="dark"] .about { --link: #7fb0ff; }
+.about-content { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 14px 16px 16px; text-align: center; }
+.about-content p { margin: 0; }
+.about-icon { display: block; margin-bottom: 8px; }
+.about-name { margin: 0 0 3px; font-size: 14px; line-height: 17px; font-weight: 700; color: var(--text); }
+.about-version { font-size: 10px; line-height: 13px; color: var(--text); }
+.about-credits { margin: 14px 0; font-size: 10px; line-height: 15px; color: var(--text); }
+.about-license { color: var(--text-2); }
+.about-link { color: var(--link); text-decoration: none; cursor: pointer; }
+.about-link:hover { text-decoration: underline; }
+.about-link:focus-visible { outline: 2px solid var(--selection); outline-offset: 1px; border-radius: 2px; }
+.about-copyright { margin-top: auto; font-size: 10px; line-height: 13px; color: var(--text); }

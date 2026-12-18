@@ -20,3 +20,4 @@ coverage/
 *.tsbuildinfo
 *.log
 build/AppIcon.iconset/
+__pycache__/

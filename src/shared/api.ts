@@ -45,6 +45,13 @@ export interface SongInfoView { count: number; row: SongInfoRow | null; eligible
 /** Song Info buttons act on the main window's highlighted songs. */
 export type SongInfoAction = "check" | "uncheck" | "ignore" | "unignore";
 
+/** What the About window shows. The build number exists only in a packaged app. */
+export interface AboutInfo { name: string; version: string; build?: string; copyright: string }
+/** Pages the app links to; the main process holds their addresses. */
+export type ExternalLink = "website" | "source" | "license" | "help";
+/** Sparkle runs only in a packaged app; `automatic` is its "Check for updates automatically" setting. */
+export interface UpdateSettings { available: boolean; automatic: boolean }
+
 export interface MusicNormalizerApi {
   openSettings(): Promise<void>;
   windowControl(action: WindowControl): Promise<void>;
@@ -86,4 +93,8 @@ export interface MusicNormalizerApi {
   previewRestore(batchId: string, operationIds?: string[]): Promise<RestorePreviewResult>;
   restore(batchId: string, operationIds: string[]): Promise<RestoreResult>;
   forgetHistory(batchId: string): Promise<ForgetHistoryResult>;
+  getAboutInfo(): Promise<AboutInfo>;
+  openLink(link: ExternalLink): Promise<void>;
+  getUpdateSettings(): Promise<UpdateSettings>;
+  setAutomaticUpdates(value: boolean): Promise<void>;
 }

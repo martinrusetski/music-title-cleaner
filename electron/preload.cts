@@ -67,6 +67,10 @@ const api: MusicNormalizerApi = {
   previewRestore: (batchId, operationIds) => ipcRenderer.invoke("history:preview-restore", batchId, operationIds),
   restore: (batchId, operationIds) => ipcRenderer.invoke("history:restore", batchId, operationIds),
   forgetHistory: (batchId) => ipcRenderer.invoke("history:forget", batchId),
+  getAboutInfo: () => ipcRenderer.invoke("about:info"),
+  openLink: (link) => ipcRenderer.invoke("link:open", link),
+  getUpdateSettings: () => ipcRenderer.invoke("updates:settings"),
+  setAutomaticUpdates: (value) => ipcRenderer.invoke("updates:set-automatic", value),
 };
 
 contextBridge.exposeInMainWorld("musicNormalizer", api);

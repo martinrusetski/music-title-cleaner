@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { UpdateSettings } from "../../shared/api";
 import { loadPreviewSettings, savePreviewSettings } from "../settingsPersistence";
 import type { PreviewSettings } from "../viewTypes";
 import { Checkbox, WindowChrome } from "./controls";
@@ -11,14 +12,22 @@ const RIGHT: [keyof PreviewSettings, string][] = [["collectorsEdition", "Collect
 export function PreferencesWindow() {
   const [value, setValue] = useState(() => loadPreviewSettings(window.localStorage));
   const [error, setError] = useState("");
+  const [updates, setUpdates] = useState<UpdateSettings | null>(null);
   const { appearance, setAppearance, saveError } = useTheme();
 
   useEffect(() => {
     document.title = "Preferences";
     const sync = () => setValue(loadPreviewSettings(window.localStorage));
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    let cancelled = false;
+    void window.musicNormalizer.getUpdateSettings().then((value) => { if (!cancelled) setUpdates(value); });
+    return () => { cancelled = true; window.removeEventListener("storage", sync); };
   }, []);
+
+  const setAutomaticUpdates = (automatic: boolean) => {
+    setUpdates((current) => current && { ...current, automatic });
+    void window.musicNormalizer.setAutomaticUpdates(automatic);
+  };
 
   const update = (key: keyof PreviewSettings, checked: boolean) => {
     const next = { ...value, [key]: checked };
@@ -52,6 +61,13 @@ export function PreferencesWindow() {
             <option value="dark">Dark</option>
           </select>
         </div>
+        {updates?.available && <>
+          <div className="pref-separator" role="separator" />
+          <div className="pref-row">
+            <span className="pref-label">Updates:</span>
+            <div className="pref-fields"><Checkbox checked={updates.automatic} label="Check automatically" onChange={setAutomaticUpdates} /></div>
+          </div>
+        </>}
         {(error || saveError) && <p className="pref-error" role="status">{error || saveError}</p>}
       </form>
     </div>
