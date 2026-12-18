@@ -1,0 +1,66 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <radialGradient id="disc" cx="512" cy="512" r="326" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#2c2c31"/><stop offset="0.45" stop-color="#141416"/><stop offset="0.96" stop-color="#0a0a0b"/><stop offset="1" stop-color="#2e2e33"/>
+  </radialGradient>
+  <radialGradient id="shine" cx="512" cy="512" r="326" gradientUnits="userSpaceOnUse">
+    <stop offset="0.35" stop-color="#fff" stop-opacity="0"/><stop offset="0.8" stop-color="#fff" stop-opacity="0.13"/><stop offset="1" stop-color="#fff" stop-opacity="0.03"/>
+  </radialGradient>
+  <linearGradient id="label" x1="402" y1="402" x2="622" y2="622" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#ff9a4a"/><stop offset="0.55" stop-color="#f0562b"/><stop offset="1" stop-color="#c7301c"/>
+  </linearGradient>
+  <radialGradient id="labelGloss" cx="472" cy="442" r="150" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#fff" stop-opacity="0.45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="spindle" cx="508" cy="508" r="16" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#fafafa"/><stop offset="1" stop-color="#9a9aa0"/>
+  </radialGradient>
+</defs>
+<g transform="translate(512 512) scale(1.17) translate(-512 -512)">
+  <circle cx="512" cy="512" r="326" fill="url(#disc)"/>
+  <circle cx="512" cy="512" r="138" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="145" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="152" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="159" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="166" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="173" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="180" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="187" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="194" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="201" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="208" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="215" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="222" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="229" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="236" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="243" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="250" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="257" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="264" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="271" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="278" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="285" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="292" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <circle cx="512" cy="512" r="299" fill="none" stroke="#fff" stroke-opacity="0.045" stroke-width="1.6"/>
+  <path d="M512 512L240.6 342.4A320 320 0 0 1 315.0 259.8Z" fill="url(#shine)"/>
+  <path d="M512 512L333.1 246.7A320 320 0 0 1 371.7 224.4Z" fill="url(#shine)"/>
+  <path d="M512 512L783.4 681.6A320 320 0 0 1 709.0 764.2Z" fill="url(#shine)"/>
+  <path d="M512 512L690.9 777.3A320 320 0 0 1 652.3 799.6Z" fill="url(#shine)"/>
+  <circle cx="512" cy="512" r="324" fill="none" stroke="#fff" stroke-opacity="0.28" stroke-width="4"/>
+  <circle cx="512" cy="512" r="120" fill="url(#label)"/>
+  <circle cx="512" cy="512" r="120" fill="url(#labelGloss)"/>
+  <circle cx="512" cy="512" r="118" fill="none" stroke="#7a1608" stroke-opacity="0.45" stroke-width="4"/>
+  <g fill="#fff4e4">
+    <rect x="450" y="428" width="52" height="14" rx="7" fill-opacity="0.95"/>
+    <rect x="510" y="428" width="64" height="14" rx="7" fill-opacity="0.95"/>
+    <rect x="424" y="456" width="38" height="14" rx="7" fill-opacity="0.95"/>
+    <rect x="470" y="456" width="46" height="14" rx="7" fill-opacity="0.95"/>
+    <rect x="526" y="456" width="34" height="14" rx="7" fill-opacity="0.45"/>
+    <rect x="566" y="456" width="30" height="14" rx="7" fill-opacity="0.18"/>
+    <rect x="462" y="558" width="44" height="11" rx="5.5" fill-opacity="0.7"/>
+    <rect x="514" y="558" width="48" height="11" rx="5.5" fill-opacity="0.7"/>
+    <rect x="482" y="580" width="60" height="11" rx="5.5" fill-opacity="0.5"/>
+  </g>
+  <circle cx="512" cy="512" r="15" fill="url(#spindle)" stroke="#55555b" stroke-width="2"/>
+</g>
+</svg>

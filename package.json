@@ -77,7 +77,7 @@
       "category": "public.app-category.utilities",
       "target": "dir",
       "identity": null,
-      "icon": "build/icon.png",
+      "icon": "build/AppIcon.icon",
       "extendInfo": {
         "NSAppleEventsUsageDescription": "Music Title Cleaner reads your Music library and changes only the song and album names that you explicitly approve. It keeps private local history so those changes can be restored.",
         "SUFeedURL": "https://raw.githubusercontent.com/martinrusetski/music-title-cleaner/main/appcast.xml",
