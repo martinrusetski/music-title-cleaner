@@ -4,6 +4,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import type { MusicCapability, MusicScan, MusicTrackRecord, ScanProgress } from "./types.js";
 import type { SafetyScan, SafetyTrackRecord } from "../shared/history.js";
+import { musicWriterFailureMessage } from "./appleMusicWriter.js";
 
 const execFileAsync = promisify(execFile);
 const packagedResources = (process as NodeJS.Process & { defaultApp?: boolean; resourcesPath?: string }).resourcesPath;
@@ -25,6 +26,18 @@ export class ScanCanceledError extends Error {
   }
 }
 
+const UNREADABLE = "Music sent back data the app couldn’t read. Scan again.";
+const NO_ID = "Music returned a song without an ID. Scan again.";
+
+/** A read failure: the message is for the user, the technical detail goes in `cause` for the log. */
+function unreadable(detail: string): Error {
+  return new Error(UNREADABLE, { cause: detail });
+}
+
+function missingId(detail: string): Error {
+  return new Error(NO_ID, { cause: detail });
+}
+
 function throwIfCanceled(signal?: AbortSignal): void {
   if (signal?.aborted) throw new ScanCanceledError();
 }
@@ -42,7 +55,7 @@ async function runOsascript(args: readonly string[], signal?: AbortSignal): Prom
     return stdout;
   } catch (error) {
     throwIfCanceled(signal);
-    throw error;
+    throw new Error(musicWriterFailureMessage(error), { cause: error });
   }
 }
 
@@ -61,7 +74,7 @@ export function parseOsaListOutput(output: string): OsaScalar[] {
   };
 
   const parseString = (): string => {
-    if (output[index] !== '"') throw new Error("Music returned an invalid OSA string.");
+    if (output[index] !== '"') throw unreadable("Music returned an invalid OSA string.");
     index += 1;
     let value = "";
     while (index < output.length) {
@@ -72,7 +85,7 @@ export function parseOsaListOutput(output: string): OsaScalar[] {
       }
       if (character === "\\") {
         index += 1;
-        if (index >= output.length) throw new Error("Music returned an unterminated OSA string.");
+        if (index >= output.length) throw unreadable("Music returned an unterminated OSA string.");
         value += output[index];
         index += 1;
         continue;
@@ -80,7 +93,7 @@ export function parseOsaListOutput(output: string): OsaScalar[] {
       value += character;
       index += 1;
     }
-    throw new Error("Music returned an unterminated OSA string.");
+    throw unreadable("Music returned an unterminated OSA string.");
   };
 
   const parseValue = (): OsaScalar => {
@@ -107,12 +120,12 @@ export function parseOsaListOutput(output: string): OsaScalar[] {
       const value = Number(token);
       if (Number.isFinite(value)) return value;
     }
-    if (!token) throw new Error("Music returned an empty OSA value.");
+    if (!token) throw unreadable("Music returned an empty OSA value.");
     return token;
   };
 
   skipWhitespace();
-  if (output[index] !== "{") throw new Error("Music returned an invalid OSA list.");
+  if (output[index] !== "{") throw unreadable("Music returned an invalid OSA list.");
   index += 1;
   skipWhitespace();
 
@@ -130,15 +143,15 @@ export function parseOsaListOutput(output: string): OsaScalar[] {
         closed = true;
         break;
       }
-      if (output[index] !== ",") throw new Error("Music returned a malformed OSA list.");
+      if (output[index] !== ",") throw unreadable("Music returned a malformed OSA list.");
       index += 1;
     }
   }
 
-  if (!closed) throw new Error("Music returned an unterminated OSA list.");
+  if (!closed) throw unreadable("Music returned an unterminated OSA list.");
 
   skipWhitespace();
-  if (index !== output.length) throw new Error("Music returned trailing OSA data.");
+  if (index !== output.length) throw unreadable("Music returned trailing OSA data.");
   return values;
 }
 
@@ -166,19 +179,19 @@ async function mapWithConcurrency<Input, Output>(
 function nullableText(value: OsaScalar | undefined, fieldName: string): string | null {
   if (value === null) return null;
   if (typeof value === "string" || typeof value === "number") return String(value);
-  throw new Error(`Music returned an invalid ${fieldName} value.`);
+  throw unreadable(`Music returned an invalid ${fieldName} value.`);
 }
 
 function numericValue(value: OsaScalar | undefined, fieldName: string): number {
   if (value === null) return 0;
   if (typeof value === "number" && Number.isFinite(value)) return value;
-  throw new Error(`Music returned an invalid ${fieldName} value.`);
+  throw unreadable(`Music returned an invalid ${fieldName} value.`);
 }
 
 function booleanValue(value: OsaScalar | undefined, fieldName: string): boolean {
   if (value === null) return false;
   if (typeof value === "boolean") return value;
-  throw new Error(`Music returned an invalid ${fieldName} value.`);
+  throw unreadable(`Music returned an invalid ${fieldName} value.`);
 }
 
 function columnsMatch(left: readonly OsaScalar[], right: readonly OsaScalar[]): boolean {
@@ -220,7 +233,7 @@ export async function scanMusicLibrary(
   const before = await readCapability(signal);
   const enumeratedCount = before.collections.reduce((total, collection) => total + collection.count, 0);
   if (enumeratedCount !== before.count) {
-    throw new Error(`Music reports ${before.count} tracks, but only ${enumeratedCount} belong to readable track classes.`);
+    throw unreadable(`Music reports ${before.count} tracks, but only ${enumeratedCount} belong to readable track classes.`);
   }
   const fieldNames = [
     "persistentId",
@@ -259,7 +272,7 @@ export async function scanMusicLibrary(
     const column = await readColumn(job.fieldName, signal);
     const expected = job.kind === "track" ? before.count : fileCount;
     if (column.length !== expected) {
-      throw new Error(`Music returned ${column.length} ${job.fieldName} values for the expected ${expected}.`);
+      throw unreadable(`Music returned ${column.length} ${job.fieldName} values for the expected ${expected}.`);
     }
     completedColumns += 1;
     onProgress?.({ stage: "reading", completed: Math.floor((completedColumns / columnCount) * before.count), total: before.count });
@@ -283,7 +296,7 @@ export async function scanMusicLibrary(
 
   const getColumn = (fieldName: (typeof fieldNames)[number]): OsaScalar[] => {
     const column = columns.get(fieldName);
-    if (!column) throw new Error(`Music did not return the ${fieldName} column.`);
+    if (!column) throw unreadable(`Music did not return the ${fieldName} column.`);
     return column;
   };
   const rows: MusicTrackRecord[] = Array.from({ length: before.count }, (_, index) => {
@@ -323,14 +336,14 @@ export async function scanMusicLibrary(
     JSON.stringify(before.collections) !== JSON.stringify(after.collections) ||
     !columnsMatch(getColumn("persistentId"), afterPersistentIds)
   ) {
-    throw new Error("This scan is incomplete because the Music library changed while it was being read.");
+    throw new Error("The library changed during the scan. Scan again.");
   }
 
   const seen = new Set<string>();
   const uniqueRows: MusicTrackRecord[] = [];
   for (const row of rows) {
     const identity = row.persistentId || row.databaseId;
-    if (!identity) throw new Error("This scan is incomplete because a track had no stable identity.");
+    if (!identity) throw missingId("A track had no stable identity during the scan.");
     if (!seen.has(identity)) {
       seen.add(identity);
       uniqueRows.push(row);
@@ -356,13 +369,13 @@ function selectedNumber(value: string | null | undefined, fieldName: string): nu
     const parsed = Number(value.replace(",", "."));
     if (Number.isFinite(parsed)) return parsed;
   }
-  throw new Error(`Music returned an invalid ${fieldName} value for a changed track.`);
+  throw unreadable(`Music returned an invalid ${fieldName} value for a changed track.`);
 }
 
 function selectedBoolean(value: string | null | undefined, fieldName: string): boolean {
   if (value === null || value === "false") return false;
   if (value === "true") return true;
-  throw new Error(`Music returned an invalid ${fieldName} value for a changed track.`);
+  throw unreadable(`Music returned an invalid ${fieldName} value for a changed track.`);
 }
 
 export function changedTrackIndices(
@@ -406,7 +419,7 @@ export async function refreshMusicLibrary(
   if (before.libraryId !== previous.libraryId) return scanMusicLibrary(onProgress, signal);
   const enumeratedCount = before.collections.reduce((total, collection) => total + collection.count, 0);
   if (enumeratedCount !== before.count) {
-    throw new Error(`Music reports ${before.count} tracks, but only ${enumeratedCount} belong to readable track classes.`);
+    throw unreadable(`Music reports ${before.count} tracks, but only ${enumeratedCount} belong to readable track classes.`);
   }
   const fileCount = before.collections.find((entry) => entry.kind === "file")?.count ?? 0;
   onProgress?.({ stage: "reading", completed: 0, total: before.count });
@@ -416,12 +429,12 @@ export async function refreshMusicLibrary(
   const persistentIds = fingerprints.get("persistentId") ?? [];
   const modificationDates = fingerprints.get("modificationDate") ?? [];
   if (persistentIds.length !== before.count || modificationDates.length !== before.count) {
-    throw new Error("Music returned incomplete track-change information.");
+    throw unreadable("Music returned incomplete track-change information.");
   }
 
   const fileIds = fingerprints.get("filePersistentId") ?? [];
   const locations = fingerprints.get("fileLocation") ?? [];
-  if (fileIds.length !== fileCount || locations.length !== fileCount) throw new Error("Music returned incomplete local-file evidence.");
+  if (fileIds.length !== fileCount || locations.length !== fileCount) throw unreadable("Music returned incomplete local-file evidence.");
   const fileLocations = new Map<string, boolean>();
   for (let index = 0; index < fileCount; index += 1) {
     const persistentId = nullableText(fileIds[index], "file persistent ID");
@@ -436,12 +449,12 @@ export async function refreshMusicLibrary(
   if (changedIndices.length > 0) {
     changedRows = await readSelectedRows(changedIndices, signal);
     if (changedRows.length !== changedIndices.length || changedRows.some((row) => !Array.isArray(row) || row.length !== 17)) {
-      throw new Error("Music returned incomplete metadata for changed tracks.");
+      throw unreadable("Music returned incomplete metadata for changed tracks.");
     }
     const verifiedModificationDates = changedRows.map((row) => row[16]);
     const expectedModificationDates = changedIndices.map((libraryIndex) => modificationDates[libraryIndex - 1]);
     if (!columnsMatch(expectedModificationDates, verifiedModificationDates)) {
-      throw new Error("This refresh is incomplete because changed tracks were edited while they were being read.");
+      throw new Error("The library changed during the update. Try again.");
     }
   }
 
@@ -450,13 +463,13 @@ export async function refreshMusicLibrary(
   const seen = new Set<string>();
   const tracks: MusicTrackRecord[] = persistentIds.map((rawId, index) => {
     const persistentId = nullableText(rawId, "persistent ID");
-    if (!persistentId) throw new Error("This refresh is incomplete because a track had no stable identity.");
-    if (seen.has(persistentId)) throw new Error("This refresh is incomplete because Music returned a duplicate persistent ID.");
+    if (!persistentId) throw missingId("A track had no stable identity during refresh.");
+    if (seen.has(persistentId)) throw missingId("Music returned a duplicate persistent ID during refresh.");
     seen.add(persistentId);
     const position = changedPosition.get(index);
     if (position === undefined) {
       const old = oldById.get(persistentId);
-      if (!old) throw new Error("This refresh is incomplete because a new track was not read.");
+      if (!old) throw unreadable("A new track was not read during refresh.");
       return old.databaseId === null ? old : { ...old, databaseId: null };
     }
     const row = changedRows[position];
@@ -492,7 +505,7 @@ export async function refreshMusicLibrary(
     JSON.stringify(before.collections) !== JSON.stringify(after.collections) ||
     !columnsMatch(persistentIds, afterPersistentIds)
   ) {
-    throw new Error("This refresh is incomplete because the Music library changed while it was being read.");
+    throw new Error("The library changed during the update. Try again.");
   }
   return { libraryId: before.libraryId, scannedAt: new Date().toISOString(), tracks };
 }
@@ -505,23 +518,23 @@ export async function scanMusicSafetyState(): Promise<SafetyScan> {
   const entries = await Promise.all(fieldNames.map(async (fieldName) => [fieldName, await readColumn(fieldName)] as const));
   for (const [fieldName, column] of entries) {
     if (column.length !== before.count) {
-      throw new Error(`Music returned ${column.length} ${fieldName} values for the expected ${before.count}.`);
+      throw unreadable(`Music returned ${column.length} ${fieldName} values for the expected ${before.count}.`);
     }
     columns.set(fieldName, column);
   }
   const [after, afterPersistentIds] = await Promise.all([readMusicIdentity(), readColumn("persistentId")]);
   if (before.libraryId !== after.libraryId || before.count !== after.count || !columnsMatch(getColumnBefore(columns, "persistentId"), afterPersistentIds)) {
-    throw new Error("The Music library changed during the final safety check.");
+    throw new Error("The library changed in Music. Update the library and try again.");
   }
   const getColumn = (fieldName: (typeof fieldNames)[number]) => columns.get(fieldName)!;
   const tracks: SafetyTrackRecord[] = [];
   const seen = new Set<string>();
   for (let index = 0; index < before.count; index += 1) {
     const persistentId = nullableText(getColumn("persistentId")[index], "persistent ID");
-    if (!persistentId) throw new Error("A track had no persistent ID during the final safety check.");
+    if (!persistentId) throw missingId("A track had no persistent ID during the final safety check.");
     const itemId = nullableText(getColumn("itemId")[index], "item ID");
-    if (!itemId) throw new Error("A track had no Music item ID during the final safety check.");
-    if (seen.has(persistentId)) throw new Error("Music returned a duplicate persistent ID during the final safety check.");
+    if (!itemId) throw missingId("A track had no Music item ID during the final safety check.");
+    if (seen.has(persistentId)) throw missingId("Music returned a duplicate persistent ID during the final safety check.");
     seen.add(persistentId);
     tracks.push({
       persistentId,
@@ -537,6 +550,6 @@ export async function scanMusicSafetyState(): Promise<SafetyScan> {
 
 function getColumnBefore<Key extends string>(columns: Map<Key, OsaScalar[]>, key: Key): OsaScalar[] {
   const value = columns.get(key);
-  if (!value) throw new Error(`Music did not return the ${key} column.`);
+  if (!value) throw unreadable(`Music did not return the ${key} column.`);
   return value;
 }

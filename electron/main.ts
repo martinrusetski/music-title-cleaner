@@ -332,6 +332,7 @@ app.whenReady().then(() => {
       return { ok: true as const, scan };
     } catch (error) {
       const canceled = error instanceof ScanCanceledError || controller.signal.aborted;
+      if (!canceled && error instanceof Error && error.cause) console.error("Music read failed:", error.cause);
       return {
         ok: false as const,
         code: canceled ? "canceled" as const : error instanceof MusicNotRunningError ? "music-not-running" as const : "scan-failed" as const,
@@ -361,14 +362,14 @@ app.whenReady().then(() => {
     return { ok: true as const, filePath: result.filePath };
   });
   ipcMain.handle("writer:apply", async (_event, request: unknown) => {
-    if (!isApplyRequest(request)) return { ok: false as const, code: "preflight-failed" as const, message: "The Apply request was invalid." };
+    if (!isApplyRequest(request)) return { ok: false as const, code: "preflight-failed" as const, message: "Something went wrong. Scan again and retry." };
     const result = await writerService.apply(request);
     if (result.ok) {
       broadcastSnapshotUpdate(result.snapshotUpdate);
       try {
         await snapshotStore.apply(result.snapshotUpdate);
       } catch {
-        result.snapshotWarning = "The changes succeeded, but the saved scan could not be updated. Update the library before the next Apply.";
+        result.snapshotWarning = "Update the library before applying more changes.";
       }
     }
     finishDeferredQuit();
@@ -431,7 +432,7 @@ app.whenReady().then(() => {
       try {
         await snapshotStore.apply(result.snapshotUpdate);
       } catch {
-        result.snapshotWarning = "The restore succeeded, but the saved scan could not be updated. Update the library before the next Apply.";
+        result.snapshotWarning = "Update the library before applying more changes.";
       }
     }
     finishDeferredQuit();
@@ -458,10 +459,10 @@ app.on("before-quit", (event) => {
   event.preventDefault();
   const choice = dialog.showMessageBoxSync({
     type: "warning",
-    title: "Changes are still being written",
-    message: "Music Title Normalizer is finishing the current batch.",
-    detail: "Keep the app open, or quit automatically after Music finishes the current group of changes.",
-    buttons: ["Keep Working", "Quit After Current Group"],
+    title: "Applying changes in Music",
+    message: "Applying changes in Music",
+    detail: "Stop and Quit finishes the songs in progress, then quits. The rest won’t be changed.",
+    buttons: ["Cancel", "Stop and Quit"],
     defaultId: 0,
     cancelId: 0,
   });

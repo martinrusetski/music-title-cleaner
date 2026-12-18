@@ -176,12 +176,12 @@ export function HistoryWindow() {
       setSheet({ title: "Nothing was restored.", message: result.issues?.map((issue) => issue.message).join(" ") || result.message, buttons: [{ label: "OK", isDefault: true, onClick: () => setSheet(null) }] });
       return;
     }
-    setNote(result.snapshotWarning ?? `${plural(songs, "song")} restored.`);
+    setNote([`${plural(songs, "song")} restored.`, result.snapshotWarning].filter(Boolean).join(" "));
   };
 
   const forget = (batch: HistoryBatch) => setSheet({
     title: "Forget this batch?",
-    message: "It will be removed from History, and its changes can no longer be restored from this app.",
+    message: "You won’t be able to restore these songs.",
     buttons: [
       { label: "Cancel", isDefault: true, onClick: () => setSheet(null) },
       { label: "Forget", onClick: async () => {
@@ -274,7 +274,7 @@ export function HistoryWindow() {
         </div>
       </div>
       <footer className="history-footer">
-        <span className="note" role="status">{note || (recovering ? "This batch was interrupted. Restore… checks each song in Music first." : "")}</span>
+        <span className="note" role="status">{note || (recovering ? "This batch was interrupted. Restore… checks each song before changing it back." : "")}</span>
         <PushButton disabled={busy || !targetBatch || (!restorable && !recovering)} onClick={() => void runRestore()}>Restore…</PushButton>
       </footer>
       {menu && <Menu x={menu.x} y={menu.y} label="Batch" onClose={() => setMenu(null)} returnFocus={() => listRef.current}

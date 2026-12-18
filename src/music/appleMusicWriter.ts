@@ -15,13 +15,15 @@ const SCRIPT_PATH = process.versions.electron && !process.defaultApp && packaged
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../resources/music-write.applescript");
 
 export function musicWriterFailureMessage(error: unknown): string {
-  if (!error || typeof error !== "object") return "Music automation did not complete.";
+  if (!error || typeof error !== "object") return "Music didn’t respond.";
   const failure = error as { killed?: boolean; signal?: string; stderr?: string };
-  if (failure.killed || failure.signal) return "Music automation exceeded its time limit.";
+  if (failure.killed || failure.signal) return "Music took too long to respond.";
   const appleScriptCode = failure.stderr?.match(/\((-?\d+)\)\s*$/u)?.[1];
-  return appleScriptCode
-    ? `Music automation failed (AppleScript error ${appleScriptCode}).`
-    : "Music automation did not complete.";
+  // -1743: macOS has not allowed this app to control Music.
+  if (appleScriptCode === "-1743") return "The app isn’t allowed to control Music. Turn it on in System Settings › Privacy & Security › Automation.";
+  // -1712: the Apple event timed out.
+  if (appleScriptCode === "-1712") return "Music took too long to respond.";
+  return "Music didn’t respond.";
 }
 
 async function runWriter<T>(args: readonly string[], timeout = 30_000): Promise<T> {
@@ -33,7 +35,7 @@ async function runWriter<T>(args: readonly string[], timeout = 30_000): Promise<
     });
     return JSON.parse(stdout.trim()) as T;
   } catch (error) {
-    throw new Error(musicWriterFailureMessage(error));
+    throw new Error(musicWriterFailureMessage(error), { cause: error });
   }
 }
 

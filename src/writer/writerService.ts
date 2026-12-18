@@ -492,9 +492,9 @@ export class WriterService {
   }
 
   async apply(request: ApplyRequest): Promise<ApplyResult> {
-    if (this.busy) return { ok: false, code: "busy", message: "Another Music operation is already running." };
+    if (this.busy) return { ok: false, code: "busy", message: "Another change is still running." };
     if (this.hasUnresolvedHistory()) {
-      return { ok: false, code: "preflight-failed", message: "An interrupted operation must be checked in History before another batch can start." };
+      return { ok: false, code: "preflight-failed", message: "A previous change was interrupted. Check it in History first." };
     }
     this.busy = true;
     this.stopRequested = false;
@@ -503,14 +503,14 @@ export class WriterService {
       try {
         current = await this.adapter.readSafetyState();
       } catch (error) {
-        return { ok: false, code: "preflight-failed", message: error instanceof Error ? error.message : "The final Music safety check failed." };
+        return { ok: false, code: "preflight-failed", message: error instanceof Error ? error.message : "Some songs changed in Music since the scan. Update the library and try again." };
       }
       const issues = preflightApply(request, current, {
         validateNormalizationApproval: true,
         allowedAlbumDestinationIdsByGroup: this.allowedPriorAlbumDestinationIds(request, current),
       });
       if (issues.length > 0) {
-        return { ok: false, code: "preflight-failed", message: "The selected changes no longer pass the final safety check.", issues };
+        return { ok: false, code: "preflight-failed", message: "Some songs changed in Music since the scan. Update the library and try again.", issues };
       }
 
       const now = new Date().toISOString();
@@ -533,14 +533,14 @@ export class WriterService {
       this.save(batch);
       return { ok: true, batch, snapshotUpdate: { libraryId: batch.libraryId, operations: batch.operations.filter((operation) => operation.status === "applied") } };
     } catch (error) {
-      return { ok: false, code: "write-failed", message: error instanceof Error ? error.message : "The Music operation failed." };
+      return { ok: false, code: "write-failed", message: error instanceof Error ? error.message : "Music didn’t make the changes." };
     } finally {
       this.busy = false;
     }
   }
 
   async previewRestore(batchId: string, operationIds?: string[]): Promise<RestorePreviewResult> {
-    if (this.busy) return { ok: false, message: "Another Music operation is already running." };
+    if (this.busy) return { ok: false, message: "Another change is still running." };
     this.busy = true;
     try {
       const batch = this.store.get(batchId);
@@ -559,8 +559,8 @@ export class WriterService {
   }
 
   async restore(batchId: string, operationIds: string[]): Promise<RestoreResult> {
-    if (this.busy) return { ok: false, code: "busy", message: "Another Music operation is already running." };
-    if (this.hasUnresolvedHistory()) return { ok: false, code: "preflight-failed", message: "An interrupted operation must be checked before a restore can start." };
+    if (this.busy) return { ok: false, code: "busy", message: "Another change is still running." };
+    if (this.hasUnresolvedHistory()) return { ok: false, code: "preflight-failed", message: "A previous change was interrupted. Check it in History first." };
     this.busy = true;
     this.stopRequested = false;
     try {
@@ -569,13 +569,13 @@ export class WriterService {
       const requestedIds = new Set(operationIds);
       const operations = batch.operations.filter((operation) => requestedIds.has(operation.id));
       if (operations.length === 0 || operations.length !== requestedIds.size) {
-        return { ok: false, code: "preflight-failed", message: "No restorable changes were selected." };
+        return { ok: false, code: "preflight-failed", message: "Nothing selected can be restored." };
       }
       const current = await this.adapter.readSafetyState();
       const preview = this.previewRestoreFromState(batch, operations, current);
       const blocked = preview.items.filter((item) => item.eligibility !== "ready");
       if (blocked.length > 0) {
-        return { ok: false, code: "preflight-failed", message: "Some selected values changed after cleanup and cannot be restored safely." };
+        return { ok: false, code: "preflight-failed", message: "Some songs were edited in Music since, so they can’t be restored." };
       }
       const reverseRequest = applyRequestFromRestore(batch, operations);
       const allowedAlbumDestinationIdsByGroup = new Map<string, Set<string>>();

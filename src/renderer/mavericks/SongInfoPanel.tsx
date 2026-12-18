@@ -3,7 +3,7 @@ import type { SongInfoAction, SongInfoRow, SongInfoView } from "../../shared/api
 import { Checkbox, PushButton } from "./controls";
 import { ChangedText } from "./SongTable";
 
-const REASON_HEADINGS: Record<SongInfoRow["status"], string> = { ready: "Ready:", review: "Needs review:", "not-eligible": "Not eligible:" };
+const REASON_HEADINGS: Record<Exclude<SongInfoRow["status"], "ready">, string> = { review: "Needs review:", "not-eligible": "Not eligible:" };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const [open, setOpen] = useState(true);
@@ -66,10 +66,10 @@ export function SongInfoWindow() {
               <p>{[row.artist || "Unknown Artist", row.proposedAlbum ?? row.originalAlbum].filter(Boolean).join(" · ")}</p>
             </> : count > 1 ? <>
               <h2>{count.toLocaleString()} Songs</h2>
-              <p>{checkedCount.toLocaleString()} of {eligibleCount.toLocaleString()} eligible songs checked</p>
+              <p>{checkedCount.toLocaleString()} of {eligibleCount.toLocaleString()} checked</p>
             </> : <>
               <h2>No Song Selected</h2>
-              <p>Select a song in the list to see its change.</p>
+              <p>Select a song to see its change.</p>
             </>}
           </div>
           {row && <>
@@ -77,15 +77,18 @@ export function SongInfoWindow() {
               <p>{row.proposedSong ? <ChangedText original={row.originalSong} proposed={row.proposedSong} /> : <><span className="muted">Song:</span> no change</>}</p>
               <p><span className="muted">Album:</span> {row.proposedAlbum ? <ChangedText original={row.originalAlbum} proposed={row.proposedAlbum} /> : "no change"}</p>
             </Section>
-            <Section title={row.ignored ? "Ignored:" : REASON_HEADINGS[row.status]}>
-              <p>{row.ignored ? "This song stays out of the list until you stop ignoring it." : row.reason || "The removable label matches a cleanup rule."}</p>
-              {row.conflictingRecords?.length ? <p><span className="muted">Conflicts with:</span> {row.conflictingRecords.join("; ")}</p> : null}
-            </Section>
+            {row.ignored ? (
+              <Section title="Ignored:"><p>Hidden from the list until you stop ignoring it.</p></Section>
+            ) : row.status !== "ready" && (
+              <Section title={REASON_HEADINGS[row.status]}>
+                {row.reason && <p>{row.reason}</p>}
+                {row.conflictingRecords?.length ? <p><span className="muted">Same name as:</span> {row.conflictingRecords.join("; ")}</p> : null}
+              </Section>
+            )}
             <Section title="Details:">
               <dl style={{ margin: 0 }}>
                 <div className="meta-row"><dt>Track</dt><dd>{row.trackNumber ? `${row.trackNumber}${row.trackCount ? ` of ${row.trackCount}` : ""}${row.discNumber > 1 ? `, disc ${row.discNumber}` : ""}` : "Unknown"}</dd></div>
                 <div className="meta-row"><dt>Source</dt><dd title={row.source}>{row.source}</dd></div>
-                <div className="meta-row"><dt>Cloud</dt><dd title={row.cloudStatus}>{row.cloudStatus ? row.cloudStatus[0].toUpperCase() + row.cloudStatus.slice(1) : "Unknown"}</dd></div>
               </dl>
             </Section>
           </>}

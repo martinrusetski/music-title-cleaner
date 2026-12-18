@@ -59,7 +59,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(INTERFACE_KEY, JSON.stringify({ appearance: value }));
       setSaveError("");
     } catch {
-      setSaveError("The appearance changed, but could not be saved for the next launch.");
+      setSaveError("Couldn’t save the appearance.");
     }
   };
 

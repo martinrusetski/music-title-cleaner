@@ -62,11 +62,11 @@ export function preflightApply(
 ): PreflightIssue[] {
   const issues: PreflightIssue[] = [];
   if (!requestIsValid(request)) {
-    addIssue(issues, "invalid-request", "The selected changes are incomplete or invalid.", []);
+    addIssue(issues, "invalid-request", "Something went wrong. Scan again and retry.", []);
     return issues;
   }
   if (request.libraryId !== current.libraryId) {
-    addIssue(issues, "library-changed", "Music is showing a different library than the reviewed scan.", []);
+    addIssue(issues, "library-changed", "Music has a different library open. Scan again.", []);
     return issues;
   }
 
@@ -82,7 +82,7 @@ export function preflightApply(
       addIssue(issues, "value-changed", `"${requested.title.original}" changed in Music after the scan.`, [requested.persistentId]);
     }
     if (requested.album && actual.album !== requested.album.original) {
-      addIssue(issues, "value-changed", `The album for "${actual.name}" changed in Music after the scan.`, [requested.persistentId]);
+      addIssue(issues, "value-changed", `"${actual.name}" was edited in Music after the scan.`, [requested.persistentId]);
     }
     if (options.validateNormalizationApproval) {
       for (const change of [requested.title, requested.album].filter(Boolean)) {
@@ -91,7 +91,7 @@ export function preflightApply(
           ? normalized.disposition === "review" || normalized.disposition === "automatic"
           : normalized.disposition === "automatic";
         if (!validDisposition || normalized.proposed !== change!.intended) {
-          addIssue(issues, "invalid-request", "A requested value does not match an approved cleanup proposal.", [requested.persistentId]);
+          addIssue(issues, "invalid-request", "Something went wrong. Scan again and retry.", [requested.persistentId]);
         }
       }
     }
@@ -117,7 +117,7 @@ export function preflightApply(
       addIssue(
         issues,
         "incomplete-album",
-        `Changing the album "${actual.album}" requires every song in that album to be included.`,
+        `To rename "${actual.album}", check every song on it.`,
         [requested.persistentId, ...missingMembers.map((member) => member.persistentId)],
       );
     }
@@ -131,7 +131,7 @@ export function preflightApply(
       addIssue(
         issues,
         "album-collision",
-        `The album name "${intended}" already belongs to another album by the same album artist.`,
+        `Another album by this artist is already called "${intended}".`,
         [requested.persistentId, ...outsideDestination.map((track) => track.persistentId)],
       );
     }

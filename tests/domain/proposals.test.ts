@@ -39,6 +39,11 @@ describe("buildProposalRows", () => {
     expect(rows[0]?.title).toMatchObject({ status: "ready", proposed: "Song" });
   });
 
+  it("gives a ready song no reason text, since its change explains itself", () => {
+    const [row] = buildProposalRows([track("a", "Song (Deluxe)", "Album", "g")], { validatedCandidateClasses: validated });
+    expect(row).toMatchObject({ status: "ready", reasons: [] });
+  });
+
   it("does not treat Music's mirrored sort values as custom overrides", () => {
     const [titleRow] = buildProposalRows(
       [track("title", "Song (Deluxe)", "Album", "title-group", { customSortTitle: "Song (Deluxe)" })],

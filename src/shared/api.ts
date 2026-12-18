@@ -39,7 +39,6 @@ export interface SongInfoRow {
   trackCount: number;
   discNumber: number;
   source: string;
-  cloudStatus: string;
 }
 /** What the main window sends to the Song Info panel window. */
 export interface SongInfoView { count: number; row: SongInfoRow | null; eligibleCount: number; checkedCount: number; allIgnored: boolean; disabled: boolean }

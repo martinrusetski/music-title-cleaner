@@ -330,7 +330,7 @@ export function normalizeMusicName(
         const proposed = inner.disposition === "automatic" && innerContent.trim()
           ? `${replaceSuffixContent(remaining, suffix, innerContent)}${keptTail}`
           : original;
-        return reviewResult(original, proposed, "Nested qualifier syntax needs review.");
+        return reviewResult(original, proposed, "The label is inside another pair of brackets. Check the new name.");
       }
       break;
     }
@@ -344,7 +344,7 @@ export function normalizeMusicName(
       return reviewResult(
         original,
         proposed.trim() ? `${proposed}${keptTail}` : original,
-        "A supported cleanup label shares a qualifier with other text.",
+        "The label shares brackets with other words. Check the new name.",
       );
     }
 
@@ -369,7 +369,7 @@ export function normalizeMusicName(
       original,
     );
     if (malformedTerminal) {
-      return reviewResult(original, original, "Unbalanced or unsupported qualifier syntax needs review.");
+      return reviewResult(original, original, "A bracket isn’t closed, so nothing can be removed.");
     }
 
     return {
@@ -382,14 +382,14 @@ export function normalizeMusicName(
   }
 
   if (remaining.trim().length === 0) {
-    return reviewResult(original, original, "Removing the qualifier would leave an empty name.");
+    return reviewResult(original, original, "Removing the label would leave the name empty.");
   }
 
   return {
     original,
     proposed: `${remaining}${keptTail}`,
     disposition: "automatic",
-    reason: "Supported trailing edition qualifier can be removed.",
+    reason: "",
     removedQualifiers: removed,
   };
 }

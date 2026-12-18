@@ -25,9 +25,17 @@ describe("parseOsaListOutput", () => {
   });
 
   it("rejects trailing or structurally malformed output", () => {
-    expect(() => parseOsaListOutput('{"one"} unexpected')).toThrow(/trailing/u);
-    expect(() => parseOsaListOutput('{"unterminated}')).toThrow(/string/u);
-    expect(() => parseOsaListOutput("{")).toThrow(/list/u);
+    // The user sees one plain message; the technical detail stays in the error's cause.
+    const causeOf = (output: string) => {
+      try { parseOsaListOutput(output); } catch (error) {
+        expect((error as Error).message).toBe("Music sent back data the app couldn’t read. Scan again.");
+        return String((error as Error).cause);
+      }
+      throw new Error("Expected parseOsaListOutput to throw.");
+    };
+    expect(causeOf('{"one"} unexpected')).toMatch(/trailing/u);
+    expect(causeOf('{"unterminated}')).toMatch(/string/u);
+    expect(causeOf("{")).toMatch(/list/u);
   });
 });
 

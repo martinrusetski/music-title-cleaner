@@ -127,10 +127,10 @@ function blockIncompleteAlbumGroups(rows: ProposalRow[]): void {
     if (!members.some((row) => row.album.status === "ready")) continue;
 
     const reason = members.some((row) => row.eligibility.state !== "eligible")
-        ? "At least one album member is skipped or unavailable. The album-wide rename is blocked."
+        ? "Some songs on this album can’t be changed, so the album name stays."
         : members.some((row) => row.album.status !== "ready") ||
             new Set(members.map((row) => normalizedComparisonKey(row.album.proposed))).size > 1
-          ? "Album members do not share one complete rename. The album-wide rename is blocked."
+          ? "Songs on this album would end up with different album names, so the album name stays."
         : null;
 
     if (reason) {
@@ -155,7 +155,7 @@ function detectAlbumCollisions(rows: ProposalRow[]): void {
     const changing = members.filter((row) => row.album.status === "ready");
     for (const row of changing) {
       const conflicts = members.filter((other) => other.albumGroupId !== row.albumGroupId);
-      const reason = "The album rename would merge separate album groups with the same album artist.";
+      const reason = "Another album by this artist already has this name.";
       blockField(row, "album", reason);
       for (const other of conflicts) addConflict(row, "album", other, reason);
     }
@@ -191,7 +191,7 @@ function detectTitleCollisions(rows: ProposalRow[]): void {
 
       const changing = titleMembers.filter((row) => row.title.status === "ready");
       for (const row of changing) {
-        const reason = "The proposed title would become ambiguous inside its destination album.";
+        const reason = "Another song on this album already has this name.";
         blockField(row, "title", reason);
         for (const other of titleMembers) {
           if (other.id !== row.id) addConflict(row, "title", other, reason);
@@ -229,7 +229,7 @@ export function refreshProposalRowState(row: ProposalRow): void {
     new Set([
       row.eligibility.reason,
       ...fields.filter((field) => field.status !== "unchanged").map((field) => field.reason),
-    ]),
+    ].filter(Boolean)),
   );
 }
 

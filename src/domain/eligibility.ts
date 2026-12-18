@@ -21,6 +21,10 @@ const CANDIDATE_CLOUD_STATUSES = new Set<TrackClass>([
   "purchased",
 ]);
 
+function titleCase(value: string): string {
+  return value.replace(/(^|\s)\S/gu, (letter) => letter.toUpperCase());
+}
+
 export function localFileLabel(
   evidence: LocationEvidence,
 ): EligibilityResult["localFileLabel"] {
@@ -55,7 +59,7 @@ export function classifyEligibility(
   });
 
   if (input.metadataReadable === false) {
-    return result("review_needed", null, "Expected metadata could not be read.");
+    return result("review_needed", null, "Music didn’t return a name for this song.");
   }
 
   if (input.cloudStatus === "prerelease") {
@@ -70,7 +74,7 @@ export function classifyEligibility(
     return result(
       "not_eligible",
       null,
-      `Cloud status '${input.cloudStatus}' is not eligible.`,
+      `Music marks this song as “${titleCase(input.cloudStatus)}”.`,
     );
   }
 
@@ -79,14 +83,14 @@ export function classifyEligibility(
   }
 
   if (input.locationEvidence === "unresolved") {
-    return result("review_needed", input.trackClass, "Local-file evidence is unresolved.");
+    return result("review_needed", input.trackClass, "Music didn’t say whether this song has a file.");
   }
 
   if (
     input.locationExpected === true &&
     input.locationEvidence === "no_local_file_exposed"
   ) {
-    return result("review_needed", input.trackClass, "An expected local file was not exposed.");
+    return result("review_needed", input.trackClass, "Music can’t find this song’s file.");
   }
 
   let candidateClass: TrackClass | null = null;
@@ -103,7 +107,7 @@ export function classifyEligibility(
     return result(
       "review_needed",
       null,
-      "The available source and cloud evidence do not identify a supported class.",
+      "This kind of song isn’t supported.",
     );
   }
 
@@ -111,9 +115,10 @@ export function classifyEligibility(
     return result(
       "review_needed",
       candidateClass,
-      `The ${candidateClass.replaceAll("_", " ")} class has not passed controlled validation.`,
+      "This kind of song isn’t supported yet.",
     );
   }
 
-  return result("eligible", candidateClass, "Track class passed controlled validation.");
+  // A song that passes needs no explanation: its change speaks for itself.
+  return result("eligible", candidateClass, "");
 }

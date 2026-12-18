@@ -192,7 +192,7 @@ describe("normalizeMusicName", () => {
     expect(normalizeMusicName("Song (XX Anniversary RemiXX)")).toMatchObject({
       disposition: "review",
       proposed: "Song",
-      reason: "A supported cleanup label shares a qualifier with other text.",
+      reason: "The label shares brackets with other words. Check the new name.",
     });
   });
 

@@ -16,7 +16,7 @@ import { SongTable, statusLabel, type TableRow } from "./SongTable";
 type AppState = "loading-cache" | "idle" | "needs-music" | "scanning" | "ready" | "failed";
 type Alert = { title: string; message: string; issues?: PreflightIssue[]; buttons: SheetButton[] };
 
-const UPDATE_STOPPED = "Update stopped. The saved scan is unchanged.";
+const UPDATE_STOPPED = "Update stopped.";
 const STAGE_LABELS: Record<ScanProgress["stage"], string> = {
   connecting: "Connecting to Music…",
   reading: "Reading songs…",
@@ -120,7 +120,7 @@ export function MainWindow() {
       setRefreshing(false); setStoppingScan(false);
       if (refreshed.ok) { setScan(refreshed.scan); setChecked(new Set()); setHighlighted(new Set()); }
       else if (refreshed.code === "canceled") setNotice(UPDATE_STOPPED);
-      else setNotice(`Music could not update the saved scan: ${refreshed.message}`);
+      else setNotice(`Couldn’t update the library: ${refreshed.message}`);
     })();
     return () => { cancelled = true; };
   }, []);
@@ -185,7 +185,7 @@ export function MainWindow() {
       row: only && {
         originalSong: only.originalSong, proposedSong: only.proposedSong, originalAlbum: only.originalAlbum, proposedAlbum: only.proposedAlbum,
         artist: only.artist, status: only.status, reason: only.reason, ignored: only.ignored, conflictingRecords: only.conflictingRecords,
-        trackNumber: only.trackNumber, trackCount: only.trackCount, discNumber: only.discNumber, source: only.source, cloudStatus: only.cloudStatus,
+        trackNumber: only.trackNumber, trackCount: only.trackCount, discNumber: only.discNumber, source: only.source,
       },
       eligibleCount: eligible.length,
       checkedCount: eligible.filter((row) => checked.has(row.id)).length,
@@ -224,7 +224,7 @@ export function MainWindow() {
     if (!rows.length) return;
     const next = new Set(ignoredIds);
     for (const row of rows) next.delete(row.persistentId);
-    saveIgnored(next, `${plural(rows.length, "song")} returned to the list.`);
+    saveIgnored(next, `Stopped ignoring ${plural(rows.length, "song")}.`);
   };
   songInfoActionRef.current = (action) => {
     if (busy || modalOpen) return;
@@ -246,7 +246,7 @@ export function MainWindow() {
       setRefreshing(true);
       const result = await window.musicNormalizer.refresh();
       setRefreshing(false); setStoppingScan(false);
-      if (!result.ok) { setNotice(result.code === "canceled" ? UPDATE_STOPPED : `The library could not be updated: ${result.message}`); return; }
+      if (!result.ok) { setNotice(result.code === "canceled" ? UPDATE_STOPPED : `Couldn’t update the library: ${result.message}`); return; }
       setScan(result.scan); setChecked(new Set()); setHighlighted(new Set()); setNeedsRescan(false);
       setNotice("Library updated.");
       return;
@@ -256,7 +256,7 @@ export function MainWindow() {
     setProgress({ stage: "connecting", completed: 0, total: 0 });
     const result = await window.musicNormalizer.scan();
     setStoppingScan(false);
-    if (!result.ok && result.code === "canceled") { setState("idle"); setNotice("Scan stopped. Nothing in Music changed."); return; }
+    if (!result.ok && result.code === "canceled") { setState("idle"); setNotice("Scan stopped."); return; }
     if (!result.ok) { setError(result.message); setState(result.code === "music-not-running" ? "needs-music" : "failed"); return; }
     setProgress({ stage: "preparing", completed: result.scan.tracks.length, total: result.scan.tracks.length });
     setScan(result.scan);
@@ -281,7 +281,7 @@ export function MainWindow() {
 
   const openMusic = async () => {
     try { await window.musicNormalizer.openMusic(); setNotice("Music is opening. Scan when your library has loaded."); }
-    catch { setError("Music could not be opened. Open it yourself, then scan."); }
+    catch { setError("Couldn’t open Music. Open it, then scan."); }
   };
 
   const exportPreview = async () => {
@@ -433,7 +433,7 @@ export function MainWindow() {
   if (applying) {
     const total = applying.plan.readyTrackCount;
     const current = Math.min(total, writtenIds.size + (activeIds.size ? 1 : 0)) || 1;
-    statusContent = <><Spinner /><span className="status-text">{applying.stopping ? "Stopping after the current group…" : writerProgress?.phase === "applying" || writerProgress ? `Applying changes… ${current.toLocaleString()} of ${total.toLocaleString()}` : "Checking songs in Music…"}</span>
+    statusContent = <><Spinner /><span className="status-text">{applying.stopping ? "Stopping…" : writerProgress?.phase === "applying" || writerProgress ? `Applying changes… ${current.toLocaleString()} of ${total.toLocaleString()}` : "Checking songs in Music…"}</span>
       <span className="trailing"><PushButton size="mini" disabled={applying.stopping} onClick={stopApply}>Stop</PushButton></span></>;
   } else if (refreshing) statusContent = <><Spinner /><span className="status-text">{stoppingScan ? "Stopping…" : "Updating library…"}</span>
     <span className="trailing"><PushButton size="mini" disabled={stoppingScan} onClick={stopScan}>Stop</PushButton></span></>;
@@ -489,10 +489,10 @@ export function MainWindow() {
       ) : (
         <main className="placeholder-state">
           <div className="music-note" aria-hidden="true" />
-          <h1>{state === "failed" ? "This Scan Is Incomplete" : state === "needs-music" ? "Open Music to Scan" : "Scan Your Library"}</h1>
+          <h1>{state === "failed" ? "Scan Didn’t Finish" : state === "needs-music" ? "Open Music to Scan" : "Scan Your Library"}</h1>
           <p className={error ? "error" : undefined}>
-            {error || (state === "failed" ? "Nothing in Music changed. The whole library must be read before changes can be prepared."
-              : state === "needs-music" ? "Music Title Normalizer reads your library from Music. It won’t open Music by itself."
+            {error || (state === "failed" ? "Nothing in Music was changed. Try scanning again."
+              : state === "needs-music" ? "Your library is read from Music."
               : "Find labels like “Deluxe Edition” and “Remastered”.")}
           </p>
           <div className="buttons">
@@ -524,8 +524,8 @@ export function MainWindow() {
           ]}
         >
           <p>Song and album names will change in Music. You can restore them from History.</p>
-          {confirmPlan.manuallyApprovedCount > 0 && <p>{plural(confirmPlan.manuallyApprovedCount, "checked song")} {confirmPlan.manuallyApprovedCount === 1 ? "needs" : "need"} review. Applying approves the change shown.</p>}
-          {confirmPlan.deferredAlbumCount > 0 && <p>{plural(confirmPlan.deferredAlbumCount, "album change")} {confirmPlan.deferredAlbumCount === 1 ? "is" : "are"} left out because not every song on the album is checked.</p>}
+          {confirmPlan.manuallyApprovedCount > 0 && <p>Includes {plural(confirmPlan.manuallyApprovedCount, "song")} marked Needs Review.</p>}
+          {confirmPlan.deferredAlbumCount > 0 && <p>{plural(confirmPlan.deferredAlbumCount, "album name")} won’t change because not every song on {confirmPlan.deferredAlbumCount === 1 ? "it" : "them"} is checked.</p>}
         </AlertSheet>
       )}
 
