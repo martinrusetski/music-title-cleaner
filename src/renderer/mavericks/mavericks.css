@@ -165,9 +165,9 @@ button { background: none; border: 0; padding: 0; }
 :root[data-active="false"] .tb-icon[data-kind="info"][aria-pressed="true"]:not(:disabled) { background-image: var(--info-selected-inactive); }
 
 .tb-text {
-  height: 23px; min-width: 93px; padding: 0 14px; flex: none;
+  height: 23px; min-width: 93px; padding: 0 14px 1px; flex: none;
   border: 0 solid transparent; border-image: var(--textbtn-normal) 0 12 0 12 fill / 0 6px 0 6px stretch;
-  font-weight: 700; font-size: 13px; line-height: 22px; color: var(--toolbar-label); text-shadow: var(--toolbar-label-shadow); white-space: nowrap;
+  font-weight: 400; font-size: 13px; line-height: 22px; color: var(--toolbar-label); text-shadow: var(--toolbar-label-shadow); white-space: nowrap;
 }
 .tb-text:active:not(:disabled), .tb-text.engaged { border-image-source: var(--textbtn-pressed); }
 .tb-text:disabled { border-image-source: var(--textbtn-disabled); color: color-mix(in srgb, var(--toolbar-label) 42%, transparent); }
