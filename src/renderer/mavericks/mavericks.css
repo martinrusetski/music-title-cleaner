@@ -35,7 +35,9 @@
   --button-text: #000;
   --button-disabled-text: #808080;
   --button-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
-  --placeholder: rgba(0, 0, 0, 0.3);
+  --placeholder: #808080;
+  --search-foot: 0.5px; /* the light line below the field, one image row; Dark has none */
+  --search-foot-row: 1;
   --menu-text: #171717;
   --menu-highlight-text: #fff;
   --menu-disabled-text: #999;
@@ -76,6 +78,8 @@
   --button-disabled-text: #858585;
   --button-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
   --placeholder: #a8a8a8;
+  --search-foot: 0px;
+  --search-foot-row: 0;
   --menu-text: #e8e8e8;
   --menu-highlight-text: #fff;
   --menu-disabled-text: #6e6e6e;
@@ -175,20 +179,21 @@ button { background: none; border: 0; padding: 0; }
 
 .search-field {
   position: relative; flex: 0 1 220px; min-width: 120px; height: 22px;
-  border: 0 solid transparent; border-image: var(--search-normal) 1 24 0 48 fill / 0.5px 12px 0 24px stretch; border-image-outset: 0.5px 0 0 0;
+  border: 0 solid transparent; border-image: var(--search-normal) 0 24 var(--search-foot-row) 48 fill / 0 12px var(--search-foot) 24px stretch; border-image-outset: 0 0 var(--search-foot) 0;
 }
-.search-field:focus-within { border-image: var(--search-focused) 15 38 14 62 fill / 7.5px 19px 7px 31px stretch; border-image-outset: 7px; }
+.search-field:focus-within { border-image: var(--search-focused) 4 28 4 52 fill / 2px 14px 2px 26px stretch; border-image-outset: 2px; }
 .search-field.disabled { border-image-source: var(--search-disabled); }
 :root[data-active="false"] .search-field:not(.disabled):not(:focus-within) { border-image-source: var(--search-inactive); }
 .search-field input {
-  position: absolute; inset: 0 22px 0 21px; width: auto; height: 22px; border: 0; padding: 0; background: transparent;
+  position: absolute; inset: 0 22px 0 20px; width: auto; height: 22px; border: 0; padding: 0; background: transparent;
   font-size: 13px; line-height: 22px; color: var(--text); user-select: text;
 }
 .search-field input::placeholder { color: var(--placeholder); }
+:root[data-theme="dark"] .search-field.disabled input::placeholder { color: color-mix(in srgb, var(--placeholder) 48%, transparent); }
 .search-field input::-webkit-search-cancel-button { -webkit-appearance: none; }
 .search-clear {
-  position: absolute; right: 5px; top: 4px; width: 14px; height: 14px; border-radius: 7px;
-  background: rgba(0, 0, 0, 0.32); color: #fff; font-size: 10px; line-height: 14px; text-align: center;
+  position: absolute; right: 4px; top: 4px; width: 14px; height: 14px; border-radius: 7px;
+  background: #b9b9b9; color: #fff; font-size: 10px; line-height: 14px; text-align: center;
 }
 :root[data-theme="dark"] .search-clear { background: rgba(255, 255, 255, 0.35); color: #222; }
 
